@@ -613,6 +613,26 @@
     window.addEventListener("keydown", (e) => {
       if (e.key === "Escape" && activeModal) closeActiveModal();
     });
+
+    // Interactive live phone preview on hover/click inside Features modal
+    const previewImg = document.getElementById("modalFeaturePreview");
+    const previewCap = document.getElementById("modalFeatureCaption");
+    const edRows = document.querySelectorAll("#modal-features .ed-row");
+
+    function activateRow(row) {
+      const src = row.getAttribute("data-preview");
+      const cap = row.getAttribute("data-caption");
+      edRows.forEach((r) => r.classList.toggle("is-active", r === row));
+      swapScreenWithBlur(previewImg, src);
+      if (previewCap && cap) previewCap.textContent = cap;
+    }
+
+    edRows.forEach((row) => {
+      row.addEventListener("click", () => activateRow(row));
+      if (isFinePointer) {
+        row.addEventListener("pointerenter", () => activateRow(row));
+      }
+    });
   }
 
   function boot() {
