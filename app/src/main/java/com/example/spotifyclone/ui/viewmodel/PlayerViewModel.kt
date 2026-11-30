@@ -527,6 +527,8 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
     private var candidateStreamUrls: List<String> = emptyList()
     private var currentCandidateIndex: Int = 0
     private var streamWatchdogJob: Job? = null
+    private var streamFailureRetryJob: Job? = null
+    private val playbackSessionCounter = java.util.concurrent.atomic.AtomicLong(0L)
 
     fun setCrossfadeDuration(seconds: Int) {
         _crossfadeDurationSeconds.value = seconds
@@ -1599,11 +1601,16 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
                         if (streamWatchdogJob == null || streamWatchdogJob?.isActive == false) {
                             val current = _currentTrack.value
                             if (current != null) {
+                                val expectedSessionId = playbackSessionCounter.get()
                                 streamWatchdogJob = viewModelScope.launch {
                                     val isMidSong = (exoPlayer.currentPosition > 2000L) || (_currentPosition.value > 2000L)
                                     val timeoutMs = if (isMidSong) 8000L else 4500L
                                     delay(timeoutMs)
-                                    if (isActive && !exoPlayer.isPlaying && _currentTrack.value?.id == current.id) {
+                                    if (isActive &&
+                                        playbackSessionCounter.get() == expectedSessionId &&
+                                        !exoPlayer.isPlaying &&
+                                        _currentTrack.value?.id == current.id
+                                    ) {
                                         val lastPos = if (exoPlayer.currentPosition > 1000L) exoPlayer.currentPosition else _currentPosition.value
                                         if (lastPos > 1000L && pendingSeekPositionMs == 0L) {
                                             pendingSeekPositionMs = lastPos
@@ -1798,11 +1805,14 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
         }
         val boundTrack = sanitized.copy(coverUrl = boundCover)
 
-        // 1. Batalkan pekerjaan resolusi audio sebelumnya jika sedang berjalan
+        // 1. Naikkan sesi pemutaran & batalkan seluruh pekerjaan resolusi/watchdog/retry lagu lama
+        playbackSessionCounter.incrementAndGet()
         streamPlaybackJob?.cancel()
         streamPlaybackJob = null
         streamWatchdogJob?.cancel()
         streamWatchdogJob = null
+        streamFailureRetryJob?.cancel()
+        streamFailureRetryJob = null
 
         // 2. Hentikan pemutaran lagu lama segera pada semua playback engine
         exoPlayer.stop()
@@ -2115,9 +2125,15 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
             return
         }
 
+        // Pastikan lagu ini masih menjadi lagu aktif (mencegah lagu macet menimpa lagu baru setelah klik Next)
+        if (_currentTrack.value?.id != track.id) {
+            return
+        }
+
         currentCandidateIndex = candidateIndex
         candidateStreamUrls = candidates
         val streamUrl = candidates[candidateIndex]
+        val expectedSessionId = playbackSessionCounter.get()
 
         isYouTubePlayback = false
         youTubeAudioEngine.stop()
@@ -2184,18 +2200,27 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
             streamWatchdogJob?.cancel()
             streamWatchdogJob = viewModelScope.launch {
                 delay(3500L)
-                if (isActive && !exoPlayer.isPlaying && _currentTrack.value?.id == track.id) {
+                if (isActive &&
+                    playbackSessionCounter.get() == expectedSessionId &&
+                    !exoPlayer.isPlaying &&
+                    _currentTrack.value?.id == track.id
+                ) {
                     Log.w("CRANKR_STREAM", "Stream candidate $candidateIndex timed out after 3.5s. Beralih ke kandidat berikutnya.")
                     playDirectStreamWithFallback(track, candidates, candidateIndex + 1)
                 }
             }
         } catch (e: Exception) {
             Log.e("CRANKR_STREAM", "Gagal memutar kandidat stream $candidateIndex: ${e.message}")
-            playDirectStreamWithFallback(track, candidates, candidateIndex + 1)
+            if (playbackSessionCounter.get() == expectedSessionId && _currentTrack.value?.id == track.id) {
+                playDirectStreamWithFallback(track, candidates, candidateIndex + 1)
+            }
         }
     }
 
     private fun handleStreamFailure(track: Track) {
+        if (_currentTrack.value?.id != track.id) return
+        val expectedSessionId = playbackSessionCounter.get()
+
         val savedPos = if (exoPlayer.currentPosition > 1000L) exoPlayer.currentPosition else _currentPosition.value
         if (savedPos > 1000L && pendingSeekPositionMs == 0L) {
             pendingSeekPositionMs = savedPos
@@ -2203,10 +2228,12 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
 
         streamWatchdogJob?.cancel()
         streamWatchdogJob = null
+        streamFailureRetryJob?.cancel()
+        streamFailureRetryJob = null
 
         if (track.isBandcamp) {
             Log.w("CRANKR_PLAYER", "Kegagalan pemutaran Bandcamp track, meresolusi ulang atau membuka opsi pembelian")
-            viewModelScope.launch {
+            streamFailureRetryJob = viewModelScope.launch {
                 val parts = track.id.removePrefix("bc_").split("_")
                 val bandId = parts.getOrNull(0)?.toLongOrNull() ?: 0L
                 val trackId = parts.getOrNull(1)?.toLongOrNull() ?: 0L
@@ -2214,11 +2241,13 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
                     BandcampRepository(getApplication()).resolveStreamUrl(bandId, trackId)
                 } else null
 
+                if (!isActive || playbackSessionCounter.get() != expectedSessionId || _currentTrack.value?.id != track.id) {
+                    return@launch
+                }
+
                 if (!freshUrl.isNullOrBlank() && freshUrl != track.streamUrl) {
                     val freshTrack = track.copy(streamUrl = freshUrl)
-                    if (_currentTrack.value?.id == track.id) {
-                        _currentTrack.value = freshTrack
-                    }
+                    _currentTrack.value = freshTrack
                     playDirectStreamWithFallback(freshTrack, listOf(freshUrl), 0)
                 } else {
                     _bandcampPurchaseTrack.value = track
@@ -2236,23 +2265,32 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
                 AudioStreamResolver.markVideoRestricted(failedVid)
             }
 
-            viewModelScope.launch {
+            streamFailureRetryJob = viewModelScope.launch {
                 delay(800L * playbackRetryCount)
+                if (!isActive || playbackSessionCounter.get() != expectedSessionId || _currentTrack.value?.id != track.id) {
+                    return@launch
+                }
+
                 val altVid = AudioStreamResolver.resolveAlternativeVideoId(
                     title = track.title,
                     artist = track.artist,
                     failedVideoId = failedVid,
                     expectedDurationSeconds = track.durationSeconds
                 )
+                if (!isActive || playbackSessionCounter.get() != expectedSessionId || _currentTrack.value?.id != track.id) {
+                    return@launch
+                }
+
                 if (!altVid.isNullOrBlank() && altVid != failedVid) {
                     val updatedTrack = track.copy(youtubeVideoId = altVid)
-                    if (_currentTrack.value?.id == track.id) {
-                        _currentTrack.value = updatedTrack
-                    }
+                    _currentTrack.value = updatedTrack
                     _allTracks.update { list -> list.map { if (it.id == track.id) updatedTrack else it } }
                     _selectedPlaylistTracks.update { list -> list.map { if (it.id == track.id) updatedTrack else it } }
 
                     val candidates = AudioStreamResolver.resolveCandidateStreamUrls(altVid)
+                    if (!isActive || playbackSessionCounter.get() != expectedSessionId || _currentTrack.value?.id != track.id) {
+                        return@launch
+                    }
                     if (candidates.isNotEmpty()) {
                         playDirectStreamWithFallback(updatedTrack, candidates, 0)
                         return@launch
@@ -2260,6 +2298,9 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
                 }
 
                 // Fallback ke YouTubeAudioEngine jika candidate stream URLs tidak tersedia
+                if (!isActive || playbackSessionCounter.get() != expectedSessionId || _currentTrack.value?.id != track.id) {
+                    return@launch
+                }
                 if (!track.youtubeVideoId.isNullOrBlank()) {
                     isYouTubePlayback = true
                     exoPlayer.stop()

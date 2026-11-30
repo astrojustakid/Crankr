@@ -103,9 +103,9 @@ class BandcampRepository(private val context: Context? = null) {
 
         /**
          * Membersihkan format duplikasi URL yang terkadang dihasilkan oleh respons API Bandcamp.
-         * Menjamin URL valid dengan protokol https:// dan domain lengkap.
+         * Menjamin URL valid dengan protokol https:// dan domain lengkap (mempertahankan subdomain band jika URL relatif).
          */
-        fun sanitizeBandcampUrl(rawUrl: String?): String {
+        fun sanitizeBandcampUrl(rawUrl: String?, baseBandUrl: String? = null): String {
             if (rawUrl.isNullOrBlank()) return ""
             var u = rawUrl.trim()
             val lastHttps = u.lastIndexOf("https://")
@@ -119,12 +119,23 @@ class BandcampRepository(private val context: Context? = null) {
                 if (u.contains(".bandcamp.com")) {
                     u = "https://$u"
                 } else if (u.startsWith("/")) {
-                    u = "https://bandcamp.com$u"
+                    val baseHost = extractBandcampOrigin(baseBandUrl)
+                    u = if (baseHost.isNotBlank()) "$baseHost$u" else "https://bandcamp.com$u"
                 } else {
                     u = "https://$u"
                 }
             }
             return u
+        }
+
+        private fun extractBandcampOrigin(url: String?): String {
+            if (url.isNullOrBlank()) return ""
+            return try {
+                val parsed = URL(if (url.startsWith("http")) url else "https://$url")
+                if (!parsed.host.isNullOrBlank()) "${parsed.protocol}://${parsed.host}" else ""
+            } catch (_: Exception) {
+                ""
+            }
         }
     }
 
@@ -352,8 +363,20 @@ class BandcampRepository(private val context: Context? = null) {
                 val streamingUrlObj = tObj.optJSONObject("streaming_url")
                 val streamUrl = streamingUrlObj?.optString("mp3-128", "") ?: ""
 
-                val rawTrackUrl = tObj.optString("track_url", "").ifEmpty { cleanAlbumUrl }
-                val cleanTrackUrl = sanitizeBandcampUrl(rawTrackUrl)
+                val isTrackIndividuallyPurchasable = tObj.optBoolean("is_purchasable", false)
+                val rawTrackUrl = tObj.optString("track_url", "").trim()
+                val resolvedTrackUrl = if (rawTrackUrl.isNotBlank()) {
+                    sanitizeBandcampUrl(rawTrackUrl, cleanAlbumUrl)
+                } else {
+                    ""
+                }
+                // Jika lagu hanya bisa dibeli lewat album (tidak dijual terpisah sebagai single), arahkan ke URL album
+                // agar tidak menghasilkan 404/error pada halaman /track/ yang tidak tersedia.
+                val cleanTrackUrl = when {
+                    !isTrackIndividuallyPurchasable && cleanAlbumUrl.isNotBlank() -> cleanAlbumUrl
+                    resolvedTrackUrl.isNotBlank() -> resolvedTrackUrl
+                    else -> cleanAlbumUrl
+                }
 
                 val trackArtist = tObj.optString("band_name", "").ifEmpty { defaultArtist }
                 val trackArtId = tObj.optLong("art_id", 0L)
@@ -495,8 +518,13 @@ class BandcampRepository(private val context: Context? = null) {
             val coverUrl = if (trackArtId > 0) "https://f4.bcbits.com/img/a${trackArtId}_10.jpg" else defaultCover
 
             val trackArtist = tObj.optString("band_name", "").ifEmpty { defaultArtist }
-            val rawTrackUrl = tObj.optString("track_url", "").ifEmpty { json.optString("bandcamp_url", "") }
-            val cleanTrackUrl = sanitizeBandcampUrl(rawTrackUrl)
+            val baseBandUrl = sanitizeBandcampUrl(json.optString("bandcamp_url", ""))
+            val rawTrackUrl = tObj.optString("track_url", "").trim()
+            val cleanTrackUrl = if (rawTrackUrl.isNotBlank()) {
+                sanitizeBandcampUrl(rawTrackUrl, baseBandUrl).ifBlank { baseBandUrl }
+            } else {
+                baseBandUrl
+            }
 
             val finalStreamUrl = if (isStreamable && streamUrl.isNotBlank()) {
                 streamUrl
