@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="id" data-theme="aura">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Crankr — Pemutar Musik Android. Tanpa Batas, Tanpa Iklan.</title>
+  <meta name="description" content="Crankr 2.0 adalah pemutar musik Android gratis tanpa iklan dan tanpa wajib akun. Dilengkapi 6 tema glassmorphism live, Now Playing cincin radial, lirik sinkron, impor playlist Spotify, dan katalog Bandcamp underground." />
+  <meta name="theme-color" content="#080A0F" />
+  <meta property="og:title" content="Crankr 2.0 — Musikmu. Tanpa Batas. Satu Aplikasi." />
+  <meta property="og:description" content="Pemutar musik Android gratis tanpa iklan & tanpa wajib akun. 6 tema glassmorphism instan, Bandcamp underground, lirik sinkron, dan impor playlist Spotify." />
+  <meta property="og:image" content="assets/crankr-icon.png" />
+  <link rel="icon" type="image/png" href="assets/crankr-icon.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="ambient-bg" aria-hidden="true">
+    <div class="ambient-orb orb-1"></div>
+    <div class="ambient-orb orb-2"></div>
+  </div>
+
+  <!-- Floating Glass Navbar -->
+  <header class="navbar" id="top">
+    <div class="nav-inner">
+      <a href="#top" class="brand" aria-label="Crankr Beranda">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 64 64" width="28" height="28" fill="none">
+            <path d="M47 19A19 19 0 0 0 13.4 29.5" stroke="#F4F5F7" stroke-width="6.5" stroke-linecap="butt"/>
+            <path d="M13.4 34.5A19 19 0 0 0 47 45" stroke="#F4F5F7" stroke-width="6.5" stroke-linecap="butt"/>
+            <path class="brand-wave" d="M6 32H21L24.5 24L28.5 41L32.5 19L36.5 43L40 27L43 32H58" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </span>
+        <span class="brand-name">CRANKR</span>
+      </a>
+
+      <nav class="nav-links" aria-label="Navigasi utama">
+        <a href="#fitur">Fitur</a>
+        <a href="#tema">6 Tema</a>
+        <a href="#skena">Pendengar &amp; Skena</a>
+        <a href="#pasang">Cara Pasang</a>
+      </nav>
+
+      <a class="btn btn-primary nav-cta js-download-link" href="https://github.com/astrojustakid/Crankr/releases/latest/download/crankr.apk">
+        <span>Unduh APK</span>
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg>
+      </a>
+    </div>
+  </header>
+
+  <main>
+    <!-- SECTION 1: HERO (Inspired by Outcrowd 0:00) -->
+    <section class="hero reveal">
+      <div class="wrap hero-inner">
+        <div class="hero-meta">
+          <span class="live-dot" aria-hidden="true"></span>
+          <span class="js-version-badge">Crankr v1.95</span>
+          <span class="meta-sep">•</span>
+          <span>Android 8.0+</span>
+          <span class="meta-sep">•</span>
+          <span>100% Gratis &amp; Tanpa Iklan</span>
+        </div>
+
+        <h1 class="hero-title">
+          <span class="title-muted">Musikmu.</span>
+          <span class="title-strong">Tanpa Batas. Satu Aplikasi.</span>
+        </h1>
+
+        <p class="hero-lead">
+          Pemutar musik Android bergaya <em>glassmorphism</em> dengan Now Playing cincin radial, lirik sinkron, impor playlist Spotify, dan katalog Bandcamp underground — langsung pakai tanpa wajib akun.
+        </p>
+
+        <div class="hero-actions">
+          <a class="btn btn-primary btn-lg js-download-link" href="https://github.com/astrojustakid/Crankr/releases/latest/download/crankr.apk">
+            <span>Unduh Crankr APK</span>
+            <span class="btn-sub js-version-pill">v1.95</span>
+          </a>
+          <a class="btn btn-glass btn-lg" href="#fitur">
+            <span>Jelajahi Fitur</span>
+          </a>
+        </div>
+
+        <!-- Centerpiece Phone Stage with Orbital Halo & Peeking Cards -->
+        <div class="hero-stage" id="tema">
+          <div class="orbit-ring" aria-hidden="true"></div>
+
+          <figure class="side-card side-card-left" aria-hidden="true">
+            <img src="assets/screen-lyrics.jpg" alt="Tampilan Lirik Sinkron Crankr" loading="eager" />
+            <figcaption>Lirik Sinkron</figcaption>
+          </figure>
+
+          <div class="phone-mockup phone-hero">
+            <div class="phone-bezel">
+              <img id="heroPhoneScreen" src="assets/screen-home-aura.jpg" alt="Tampilan Layar Utama Crankr 2.0" loading="eager" />
+            </div>
+          </div>
+
+          <figure class="side-card side-card-right" aria-hidden="true">
+            <img src="assets/screen-now-playing.jpg" alt="Tampilan Now Playing Cincin Radial Crankr" loading="eager" />
+            <figcaption>Now Playing Radial</figcaption>
+          </figure>
+        </div>
+
+        <!-- Interactive 6-Theme Live Switcher -->
+        <div class="theme-bar" role="region" aria-label="Coba 6 Tema Crankr Langsung">
+          <span class="theme-bar-label">Coba 6 Tema Live:</span>
+          <div class="theme-pills" role="tablist">
+            <button type="button" class="theme-pill is-active" data-set-theme="aura" data-screen="assets/screen-home-aura.jpg" role="tab" aria-selected="true">
+              <span class="swatch" style="--c:#38BDF8"></span>Aura Liquid
+            </button>
+            <button type="button" class="theme-pill" data-set-theme="crimson" data-screen="assets/screen-home-crimson.jpg" role="tab" aria-selected="false">
+              <span class="swatch" style="--c:#E50914"></span>Velvet Crimson
+            </button>
+            <button type="button" class="theme-pill" data-set-theme="jade" data-screen="assets/screen-home-jade.jpg" role="tab" aria-selected="false">
+              <span class="swatch" style="--c:#10E58B"></span>Midnight Jade
+            </button>
+            <button type="button" class="theme-pill" data-set-theme="amber" data-screen="assets/screen-settings.jpg" role="tab" aria-selected="false">
+              <span class="swatch" style="--c:#F59E0B"></span>Sunset Amber
+            </button>
+            <button type="button" class="theme-pill" data-set-theme="gold" data-screen="assets/screen-now-playing.jpg" role="tab" aria-selected="false">
+              <span class="swatch" style="--c:#EAB308"></span>Solaris Gold
+            </button>
+            <button type="button" class="theme-pill" data-set-theme="mono" data-screen="assets/screen-lyrics.jpg" role="tab" aria-selected="false">
+              <span class="swatch" style="--c:#FAFAFA"></span>Kinetic Mono
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 2: DUAL-PHONE + INTERACTIVE FEATURE ACCORDION (Inspired by Outcrowd 0:12-0:16) -->
+    <section class="section reveal" id="fitur">
+      <div class="wrap">
+        <div class="section-head">
+          <h2 class="section-title">Putar. Temukan.<br /><span class="accent-text">Rasakan Bedanya.</span></h2>
+          <p class="section-desc">
+            Dirancang dengan detail animasi mikro kelas flagship dan mesin audio stabil untuk mendengarkan musik tanpa gangguan.
+          </p>
+        </div>
+
+        <div class="dual-accordion-grid">
+          <!-- Left: Staggered Dual Phones -->
+          <div class="dual-phones">
+            <div class="phone-mockup phone-back">
+              <div class="phone-bezel">
+                <img src="assets/screen-home-crimson.jpg" alt="Crankr Home Velvet Crimson" loading="lazy" />
+              </div>
+            </div>
+            <div class="phone-mockup phone-front">
+              <div class="phone-bezel">
+                <img id="featurePhoneScreen" src="assets/screen-now-playing.jpg" alt="Pratinjau Fitur Crankr" loading="lazy" />
+              </div>
+            </div>
+          </div>
+
+          <!-- Right: Interactive Accordion -->
+          <div class="accordion" id="featureAccordion">
+            <article class="acc-item is-open" data-preview="assets/screen-now-playing.jpg">
+              <button type="button" class="acc-trigger" aria-expanded="true">
+                <span class="acc-title">Now Playing Cincin Radial Interaktif</span>
+                <span class="acc-icon" aria-hidden="true"></span>
+              </button>
+              <div class="acc-body">
+                <p>Latar belakang <em>blur cover</em> dinamis dengan cincin progres melingkar. Geser langsung cover album ke kiri atau kanan untuk ganti lagu dengan umpan balik <em>haptic</em> presisi.</p>
+              </div>
+            </article>
+
+            <article class="acc-item" data-preview="assets/screen-home-aura.jpg">
+              <button type="button" class="acc-trigger" aria-expanded="false">
+                <span class="acc-title">Impor Playlist Spotify &amp; Tren Underground</span>
+                <span class="acc-icon" aria-hidden="true"></span>
+              </button>
+              <div class="acc-body">
+                <p>Tempel tautan playlist Spotify kamu untuk mengimpor ratusan lagu otomatis. Seksi <strong>Tren Underground</strong> juga menemukan lagu lain dari band di playlist-mu yang belum sempat kamu simpan.</p>
+              </div>
+            </article>
+
+            <article class="acc-item" data-preview="assets/screen-lyrics.jpg">
+              <button type="button" class="acc-trigger" aria-expanded="false">
+                <span class="acc-title">Lirik Sinkron Real-Time &amp; Kartu Bagikan</span>
+                <span class="acc-icon" aria-hidden="true"></span>
+              </button>
+              <div class="acc-body">
+                <p>Ikuti setiap baris lirik yang berjalan sinkron bersama lagu. Atur perataan dan ukuran teks lirik sesuka hati, lalu bagikan kartu lagu estetik langsung ke Instagram Story.</p>
+              </div>
+            </article>
+
+            <article class="acc-item" data-preview="assets/screen-settings.jpg">
+              <button type="button" class="acc-trigger" aria-expanded="false">
+                <span class="acc-title">6 Tema Glassmorphism Instan &amp; Equalizer</span>
+                <span class="acc-icon" aria-hidden="true"></span>
+              </button>
+              <div class="acc-body">
+                <p>Ganti suasana warna dari <em>Aura Liquid</em>, <em>Velvet Crimson</em>, hingga <em>Midnight Jade</em> seketika tanpa restart. Dilengkapi Equalizer, penguat volume Preamp hingga +12 dB, dan Crossfade mulus.</p>
+              </div>
+            </article>
+
+            <article class="acc-item" data-preview="assets/screen-home-jade.jpg">
+              <button type="button" class="acc-trigger" aria-expanded="false">
+                <span class="acc-title">Katalog Bandcamp Underground &amp; Dengar Bersama</span>
+                <span class="acc-icon" aria-hidden="true"></span>
+              </button>
+              <div class="acc-body">
+                <p>Cari rilisan band indie dan label lokal langsung dari katalog Bandcamp lengkap dengan dukungan <em>Buy-Only</em> ke halaman resmi musisi, plus fitur <strong>Dengar Bersama</strong> bareng teman secara langsung.</p>
+              </div>
+            </article>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 3: SPLIT CONTRAST SHOWCASE (Inspired by Outcrowd 0:29) -->
+    <section class="section reveal" id="skena">
+      <div class="wrap">
+        <div class="split-showcase">
+          <div class="split-card split-card-accent">
+            <div class="split-copy">
+              <h3>Untuk Pendengar</h3>
+              <p>Putar jutaan lagu tanpa jeda iklan, unduh untuk didengarkan <em>offline</em>, atur timer tidur, dan nikmati transisi antar lagu yang halus.</p>
+            </div>
+            <div class="split-phone">
+              <img src="assets/screen-now-playing.jpg" alt="Crankr untuk Pendengar" loading="lazy" />
+            </div>
+          </div>
+
+          <a class="split-center-cta js-download-link" href="https://github.com/astrojustakid/Crankr/releases/latest/download/crankr.apk">
+            <span>Unduh<br />Gratis</span>
+          </a>
+
+          <div class="split-card split-card-surface">
+            <div class="split-copy">
+              <h3>Untuk Skena &amp; Indie</h3>
+              <p>Eksplorasi rilisan Bandcamp underground, temukan band lokal dengan nama unik tanpa terpotong, dan dukung karya musisi secara langsung.</p>
+            </div>
+            <div class="split-phone">
+              <img src="assets/screen-home-jade.jpg" alt="Crankr untuk Skena dan Indie" loading="lazy" />
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 4: PRIVACY + 3-STEP INSTALL + LIVE CHANGELOG -->
+    <section class="section reveal" id="pasang">
+      <div class="wrap">
+        <div class="privacy-strip">
+          <div class="privacy-item">
+            <span class="privacy-num">01</span>
+            <h4>Tanpa Wajib Akun</h4>
+            <p>Install lalu langsung putar musik. Tidak perlu daftar email atau kata sandi.</p>
+          </div>
+          <div class="privacy-item">
+            <span class="privacy-num">02</span>
+            <h4>100% Data Lokal</h4>
+            <p>Playlist, riwayat dengar, dan statistik tersimpan aman di perangkatmu sendiri.</p>
+          </div>
+          <div class="privacy-item">
+            <span class="privacy-num">03</span>
+            <h4>Auto-Update OTA</h4>
+            <p>Pembaruan versi terbaru bisa dicek dan dipasang langsung dari menu Pengaturan.</p>
+          </div>
+        </div>
+
+        <div class="install-changelog-grid">
+          <div class="glass-panel">
+            <h3 class="panel-title">Cara Pasang di Android</h3>
+            <ol class="steps-list">
+              <li>
+                <span class="step-badge">1</span>
+                <div>
+                  <strong>Unduh berkas <code>crankr.apk</code></strong>
+                  <p>Ketuk tombol Unduh APK di halaman ini untuk mengunduh versi rilis resmi terbaru.</p>
+                </div>
+              </li>
+              <li>
+                <span class="step-badge">2</span>
+                <div>
+                  <strong>Izinkan pemasangan APK</strong>
+                  <p>Buka berkas yang terunduh. Jika Android meminta izin, aktifkan <em>"Izinkan dari sumber ini"</em>.</p>
+                </div>
+              </li>
+              <li>
+                <span class="step-badge">3</span>
+                <div>
+                  <strong>Buka &amp; nikmati musikmu</strong>
+                  <p>Pilih tema favoritmu di Pengaturan, impor playlist Spotify, dan mulai dengarkan.</p>
+                </div>
+              </li>
+            </ol>
+          </div>
+
+          <div class="glass-panel">
+            <div class="changelog-head">
+              <h3 class="panel-title">Rilis Terbaru</h3>
+              <span class="version-chip js-version-chip">v1.95 • Build 96</span>
+            </div>
+            <pre class="changelog-body" id="liveChangelog">Memuat catatan rilis terbaru dari GitHub...</pre>
+            <div class="changelog-foot">
+              <a class="text-link" href="https://github.com/astrojustakid/Crankr/releases" target="_blank" rel="noopener noreferrer">
+                Lihat semua riwayat rilis di GitHub →
+              </a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 5: CONCENTRIC RING OUTRO (Inspired by Outcrowd 0:32) -->
+    <section class="outro reveal">
+      <div class="concentric-rings" aria-hidden="true">
+        <span></span><span></span><span></span>
+      </div>
+      <div class="wrap outro-inner">
+        <div class="outro-emblem" aria-hidden="true">
+          <svg viewBox="0 0 64 64" width="58" height="58" fill="none">
+            <path d="M47 19A19 19 0 0 0 13.4 29.5" stroke="#F4F5F7" stroke-width="6.5" stroke-linecap="butt"/>
+            <path d="M13.4 34.5A19 19 0 0 0 47 45" stroke="#F4F5F7" stroke-width="6.5" stroke-linecap="butt"/>
+            <path class="brand-wave" d="M6 32H21L24.5 24L28.5 41L32.5 19L36.5 43L40 27L43 32H58" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </div>
+
+        <h2 class="outro-title">Untuk Kamu yang<br />Hidup dari Musik.</h2>
+
+        <a class="btn btn-primary btn-lg js-download-link" href="https://github.com/astrojustakid/Crankr/releases/latest/download/crankr.apk">
+          <span>Unduh Crankr APK</span>
+          <span class="btn-sub js-version-pill">v1.95</span>
+        </a>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="wrap footer-inner">
+      <div class="footer-brand">
+        <strong>CRANKR</strong>
+        <span>Pemutar Musik Independen untuk Android</span>
+      </div>
+      <div class="footer-links">
+        <a href="https://github.com/astrojustakid/Crankr" target="_blank" rel="noopener noreferrer">GitHub</a>
+        <a href="https://github.com/astrojustakid/Crankr/releases" target="_blank" rel="noopener noreferrer">Rilis APK</a>
+        <a href="#pasang">Cara Pasang</a>
+      </div>
+      <p class="footer-copy">© <span id="yearNow">2026</span> Crankr Music • Dibuat oleh AstroKido</p>
+    </div>
+  </footer>
+
+  <script src="app.js" defer></script>
+</body>
+</html>
