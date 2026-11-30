@@ -3,12 +3,18 @@ package com.example.spotifyclone.ui.components
 import android.graphics.Bitmap
 import android.net.Uri
 import android.widget.Toast
-import androidx.compose.animation.*
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -16,6 +22,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.FormatQuote
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.MusicNote
@@ -24,7 +31,9 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -34,8 +43,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
 import coil.compose.AsyncImage
 import com.example.spotifyclone.R
 import com.example.spotifyclone.data.model.LyricsData
@@ -62,7 +69,7 @@ fun PunkShareDialog(
     currentPositionMs: Long,
     initialMode: ShareCardMode = ShareCardMode.SONG,
     initialLyricQuote: String? = null,
-    initialBackgroundStyle: StoryBackgroundStyle = StoryBackgroundStyle.SOLID_BLACK,
+    initialBackgroundStyle: StoryBackgroundStyle = StoryBackgroundStyle.GLASS_BLUR,
     onBackgroundStyleChange: ((StoryBackgroundStyle) -> Unit)? = null,
     onDismiss: () -> Unit
 ) {
@@ -73,10 +80,17 @@ fun PunkShareDialog(
     var selectedBackgroundStyle by remember { mutableStateOf(initialBackgroundStyle) }
     var coverBitmap by remember { mutableStateOf<Bitmap?>(null) }
     var extractedPalette by remember { mutableStateOf<ExtractedPalette?>(null) }
-    var storyPalette by remember { mutableStateOf(StoryColorPalette()) }
+    var storyPalette by remember {
+        mutableStateOf(
+            StoryColorPalette(
+                themeAccentColor = Primary,
+                themeBackgroundColor = Background,
+                themeGlowColor = HomeTopGlow
+            )
+        )
+    }
     var isGeneratingImage by remember { mutableStateOf(false) }
 
-    // Lyric selection: parse both synced lines and raw plain text
     val availableLyrics = remember(lyricsData) {
         if (lyricsData?.lines?.isNotEmpty() == true) {
             lyricsData.lines.map { it.text.trim() }.filter { it.isNotBlank() }
@@ -87,7 +101,6 @@ fun PunkShareDialog(
         }
     }
 
-    // Determine initial line index based on initialLyricQuote or currently playing synced position
     val initialIndex = remember(availableLyrics, currentPositionMs, initialLyricQuote) {
         if (!initialLyricQuote.isNullOrBlank()) {
             val found = availableLyrics.indexOfFirst { it.equals(initialLyricQuote.trim(), ignoreCase = true) }
@@ -114,7 +127,6 @@ fun PunkShareDialog(
     }
     var feedbackNotice by remember { mutableStateOf<String?>(null) }
 
-    // Auto-dismiss warning feedback after 3 seconds
     LaunchedEffect(feedbackNotice) {
         if (feedbackNotice != null) {
             delay(3000)
@@ -122,7 +134,6 @@ fun PunkShareDialog(
         }
     }
 
-    // Auto-scroll lyric picker list to selected initial index
     val pickerScrollState = rememberScrollState()
     LaunchedEffect(initialIndex, availableLyrics.isNotEmpty()) {
         if (availableLyrics.isNotEmpty() && initialIndex > 0) {
@@ -130,7 +141,6 @@ fun PunkShareDialog(
         }
     }
 
-    // Slice currently selected lines (guaranteed 1 to 5 lines)
     val selectedLyrics = remember(availableLyrics, startLineIndex, endLineIndex) {
         if (availableLyrics.isEmpty()) emptyList()
         else {
@@ -140,20 +150,15 @@ fun PunkShareDialog(
         }
     }
 
-    // Multi-line selection logic handler
     fun onLyricLineTapped(tappedIdx: Int) {
         if (availableLyrics.isEmpty()) return
         val currentCount = endLineIndex - startLineIndex + 1
 
         if (currentCount == 1) {
-            if (tappedIdx == startLineIndex) {
-                return
-            }
+            if (tappedIdx == startLineIndex) return
             val minIdx = minOf(startLineIndex, tappedIdx)
             val maxIdx = maxOf(startLineIndex, tappedIdx)
-            val count = maxIdx - minIdx + 1
-
-            if (count <= 5) {
+            if (maxIdx - minIdx + 1 <= 5) {
                 startLineIndex = minIdx
                 endLineIndex = maxIdx
                 feedbackNotice = null
@@ -165,29 +170,27 @@ fun PunkShareDialog(
                     startLineIndex = tappedIdx
                     endLineIndex = (tappedIdx + 4).coerceAtMost(availableLyrics.lastIndex)
                 }
-                feedbackNotice = "Maksimal 5 baris lirik (pilihan disesuaikan)"
+                feedbackNotice = "Maksimal 5 baris lirik"
             }
         } else {
             if (tappedIdx in startLineIndex..endLineIndex) {
                 if (tappedIdx == startLineIndex) {
                     startLineIndex = (startLineIndex + 1).coerceAtMost(endLineIndex)
-                    feedbackNotice = null
                 } else if (tappedIdx == endLineIndex) {
                     endLineIndex = (endLineIndex - 1).coerceAtLeast(startLineIndex)
-                    feedbackNotice = null
                 } else {
                     startLineIndex = tappedIdx
                     endLineIndex = tappedIdx
-                    feedbackNotice = null
                 }
+                feedbackNotice = null
             } else if (tappedIdx == endLineIndex + 1) {
                 if (currentCount < 5) {
                     endLineIndex = tappedIdx
                     feedbackNotice = null
                 } else {
-                    startLineIndex = startLineIndex + 1
+                    startLineIndex += 1
                     endLineIndex = tappedIdx
-                    feedbackNotice = "Maksimal 5 baris (baris pertama digeser)"
+                    feedbackNotice = "Maksimal 5 baris (baris awal digeser)"
                 }
             } else if (tappedIdx == startLineIndex - 1) {
                 if (currentCount < 5) {
@@ -195,8 +198,8 @@ fun PunkShareDialog(
                     feedbackNotice = null
                 } else {
                     startLineIndex = tappedIdx
-                    endLineIndex = endLineIndex - 1
-                    feedbackNotice = "Maksimal 5 baris (baris terakhir digeser)"
+                    endLineIndex -= 1
+                    feedbackNotice = "Maksimal 5 baris (baris akhir digeser)"
                 }
             } else {
                 startLineIndex = tappedIdx
@@ -206,225 +209,299 @@ fun PunkShareDialog(
         }
     }
 
-    // Fetch cover bitmap and extract Android Palette colors on launch
-    LaunchedEffect(track.coverUrl) {
+    LaunchedEffect(track.coverUrl, Primary, Background) {
         coverBitmap = PunkShareCardGenerator.getCoverBitmap(context, track.coverUrl)
         val pal = DynamicColorExtractor.extractColors(context, track.coverUrl)
         extractedPalette = pal
         storyPalette = StoryColorPalette(
             dominantColor = pal.dominantColor,
             secondaryColor = pal.secondaryColor,
-            dominantColorInt = pal.dominantColorInt
+            dominantColorInt = pal.dominantColorInt,
+            themeAccentColor = Primary,
+            themeBackgroundColor = Background,
+            themeGlowColor = HomeTopGlow
         )
+    }
+
+    suspend fun renderCurrentCard(): Uri? {
+        return if (selectedMode == ShareCardMode.SONG) {
+            PunkShareCardGenerator.generateSongCard(
+                context = context,
+                track = track,
+                coverBitmap = coverBitmap,
+                backgroundStyle = selectedBackgroundStyle,
+                palette = extractedPalette
+            )
+        } else {
+            PunkShareCardGenerator.generateLyricCard(
+                context = context,
+                track = track,
+                coverBitmap = coverBitmap,
+                lyrics = selectedLyrics,
+                backgroundStyle = selectedBackgroundStyle,
+                palette = extractedPalette
+            )
+        }
     }
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-        containerColor = DarkCharcoal,
-        scrimColor = Color.Black.copy(alpha = 0.70f),
+        containerColor = Surface,
+        scrimColor = Color.Black.copy(alpha = 0.78f),
         dragHandle = {
             Box(
                 modifier = Modifier
-                    .padding(top = 10.dp, bottom = 6.dp)
-                    .width(36.dp)
+                    .padding(top = 12.dp, bottom = 8.dp)
+                    .width(40.dp)
                     .height(4.dp)
-                    .clip(RoundedCornerShape(2.dp))
-                    .background(TextMuted.copy(alpha = 0.5f))
+                    .clip(CircleShape)
+                    .background(Color.White.copy(alpha = 0.22f))
             )
         },
-        shape = RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp)
+        shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .fillMaxHeight(0.92f)
                 .navigationBarsPadding()
-                .padding(horizontal = 16.dp)
-                .padding(bottom = 16.dp),
+                .padding(horizontal = 20.dp)
+                .padding(bottom = 18.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-                // Header
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Column {
-                        Text(
-                            text = "SHARE TO STORY & MEDSOS",
-                            fontFamily = CrankrDisplayFont,
-                            fontSize = 15.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = CrimsonRed,
-                            letterSpacing = 1.sp
-                        )
-                        Text(
-                            text = "Format 9:16 Minimalis Instagram Stories & Medsos",
-                            fontFamily = CrankrBodyFont,
-                            fontSize = 11.sp,
-                            color = TextSecondary
-                        )
-                    }
-                    IconButton(
-                        onClick = onDismiss,
-                        modifier = Modifier.size(28.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.Close,
-                            contentDescription = "Tutup",
-                            tint = TextSecondary,
-                            modifier = Modifier.size(20.dp)
-                        )
-                    }
+            // Header
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = "Bagikan Story",
+                        fontFamily = CrankrDisplayFont,
+                        fontSize = 20.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                        color = TextPrimary,
+                        letterSpacing = (-0.3).sp
+                    )
+                    Text(
+                        text = "Kartu 9:16 Glassmorphism untuk Instagram & Medsos",
+                        fontFamily = CrankrBodyFont,
+                        fontSize = 12.sp,
+                        color = TextSecondary
+                    )
                 }
+                GlassIconButton(
+                    icon = Icons.Default.Close,
+                    contentDescription = "Tutup",
+                    onClick = onDismiss,
+                    size = 36.dp,
+                    iconSize = 18.dp
+                )
+            }
 
-                Spacer(modifier = Modifier.height(10.dp))
+            Spacer(modifier = Modifier.height(14.dp))
 
-                // Mode Tabs: Song Card vs Lyric Card
+            // Frosted Pill Segmented Mode Switch (Song vs Lyric)
+            GlassSurface(
+                modifier = Modifier.fillMaxWidth(),
+                shape = CircleShape,
+                containerColor = CardSurface.copy(alpha = 0.85f)
+            ) {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clip(RoundedCornerShape(4.dp))
-                        .background(CardBackground)
-                        .padding(3.dp),
+                        .padding(4.dp),
                     horizontalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
-                    // Song Tab
+                    val songSelected = selectedMode == ShareCardMode.SONG
+                    val songBg by animateColorAsState(
+                        if (songSelected) Primary else Color.Transparent,
+                        animationSpec = tween(200), label = "songTabBg"
+                    )
                     Surface(
                         modifier = Modifier
                             .weight(1f)
+                            .clip(CircleShape)
                             .clickable { selectedMode = ShareCardMode.SONG },
-                        shape = RoundedCornerShape(3.dp),
-                        color = if (selectedMode == ShareCardMode.SONG) CrimsonRed else Color.Transparent
+                        shape = CircleShape,
+                        color = songBg
                     ) {
                         Row(
-                            modifier = Modifier.padding(vertical = 7.dp),
+                            modifier = Modifier.padding(vertical = 9.dp),
                             horizontalArrangement = Arrangement.Center,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Icon(
                                 imageVector = Icons.Default.MusicNote,
                                 contentDescription = null,
-                                tint = if (selectedMode == ShareCardMode.SONG) TextWhite else TextSecondary,
-                                modifier = Modifier.size(13.dp)
+                                tint = if (songSelected) OnPrimary else TextSecondary,
+                                modifier = Modifier.size(15.dp)
                             )
                             Spacer(modifier = Modifier.width(6.dp))
                             Text(
-                                text = "KARTU LAGU",
+                                text = "Kartu Lagu",
                                 fontFamily = CrankrDisplayFont,
-                                fontSize = 11.sp,
+                                fontSize = 12.5.sp,
                                 fontWeight = FontWeight.Bold,
-                                color = if (selectedMode == ShareCardMode.SONG) TextWhite else TextSecondary
+                                color = if (songSelected) OnPrimary else TextSecondary
                             )
                         }
                     }
 
-                    // Lyric Tab
                     val hasLyrics = availableLyrics.isNotEmpty()
+                    val lyricSelected = selectedMode == ShareCardMode.LYRIC
+                    val lyricBg by animateColorAsState(
+                        if (lyricSelected) Primary else Color.Transparent,
+                        animationSpec = tween(200), label = "lyricTabBg"
+                    )
                     Surface(
                         modifier = Modifier
                             .weight(1f)
+                            .clip(CircleShape)
                             .clickable(enabled = hasLyrics) {
                                 if (hasLyrics) selectedMode = ShareCardMode.LYRIC
                             },
-                        shape = RoundedCornerShape(3.dp),
-                        color = if (selectedMode == ShareCardMode.LYRIC) CrimsonRed else Color.Transparent
+                        shape = CircleShape,
+                        color = lyricBg
                     ) {
                         Row(
-                            modifier = Modifier.padding(vertical = 7.dp),
+                            modifier = Modifier.padding(vertical = 9.dp),
                             horizontalArrangement = Arrangement.Center,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Icon(
                                 imageVector = Icons.Default.FormatQuote,
                                 contentDescription = null,
-                                tint = if (!hasLyrics) TextMuted else if (selectedMode == ShareCardMode.LYRIC) TextWhite else TextSecondary,
-                                modifier = Modifier.size(13.dp)
+                                tint = if (!hasLyrics) TextMuted else if (lyricSelected) OnPrimary else TextSecondary,
+                                modifier = Modifier.size(15.dp)
                             )
                             Spacer(modifier = Modifier.width(6.dp))
                             Text(
-                                text = if (hasLyrics) "KUTIPAN LIRIK" else "LIRIK TIDAK ADA",
+                                text = if (hasLyrics) "Kutipan Lirik" else "Tanpa Lirik",
                                 fontFamily = CrankrDisplayFont,
-                                fontSize = 11.sp,
+                                fontSize = 12.5.sp,
                                 fontWeight = FontWeight.Bold,
-                                color = if (!hasLyrics) TextMuted else if (selectedMode == ShareCardMode.LYRIC) TextWhite else TextSecondary
+                                color = if (!hasLyrics) TextMuted else if (lyricSelected) OnPrimary else TextSecondary
                             )
                         }
                     }
                 }
+            }
 
-                Spacer(modifier = Modifier.height(10.dp))
+            Spacer(modifier = Modifier.height(14.dp))
 
-                // Scrollable Content: Live 9:16 Canvas Preview + Swatch Bar + Lyric Selector
-                Column(
+            // Scrollable Preview + Style Selector + Lyric Picker
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .verticalScroll(rememberScrollState()),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                // 1. Live 9:16 Glassmorphism Story Canvas Preview
+                Box(
                     modifier = Modifier
-                        .weight(1f)
-                        .verticalScroll(rememberScrollState()),
-                    horizontalAlignment = Alignment.CenterHorizontally
+                        .width(210.dp)
+                        .height(373.dp)
+                        .clip(RoundedCornerShape(24.dp))
+                        .background(storyPalette.getBrush(selectedBackgroundStyle))
+                        .border(BorderStroke(1.dp, glassHairlineBrush()), RoundedCornerShape(24.dp)),
+                    contentAlignment = Alignment.Center
                 ) {
-                    // 1. Live 9:16 Story Canvas Preview with Smooth Rounded Corners & Dynamic Canvas Background
-                    Box(
-                        modifier = Modifier
-                            .width(202.dp)
-                            .height(360.dp)
-                            .clip(RoundedCornerShape(4.dp))
-                            .background(storyPalette.getBrush(selectedBackgroundStyle))
-                            .border(1.dp, Color(0x2EFFFFFF), RoundedCornerShape(4.dp)),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        if (selectedMode == ShareCardMode.SONG) {
-                            // Centered Minimalist Song Card
+                    // Real blurred cover backdrop when GLASS_BLUR is active
+                    if (selectedBackgroundStyle == StoryBackgroundStyle.GLASS_BLUR && !track.coverUrl.isNullOrBlank()) {
+                        AsyncImage(
+                            model = track.coverUrl,
+                            contentDescription = null,
+                            contentScale = ContentScale.Crop,
+                            modifier = Modifier
+                                .matchParentSize()
+                                .blur(28.dp)
+                        )
+                        Box(
+                            modifier = Modifier
+                                .matchParentSize()
+                                .background(
+                                    Brush.verticalGradient(
+                                        listOf(
+                                            Color(0x66050608),
+                                            Color(0x8C050608),
+                                            Color(0xCC050608)
+                                        )
+                                    )
+                                )
+                        )
+                    }
+
+                    AnimatedContent(
+                        targetState = selectedMode,
+                        transitionSpec = { fadeIn(tween(200)) togetherWith fadeOut(tween(150)) },
+                        label = "storyCardPreviewMode"
+                    ) { mode ->
+                        if (mode == ShareCardMode.SONG) {
+                            // Frosted Glass Song Card
                             Column(
                                 modifier = Modifier
-                                    .width(166.dp)
-                                    .clip(RoundedCornerShape(3.dp))
-                                    .background(Color(0xFF141416))
-                                    .border(1.dp, Color(0xFF28282D), RoundedCornerShape(3.dp))
-                                    .padding(9.dp),
-                                horizontalAlignment = Alignment.CenterHorizontally
+                                    .width(172.dp)
+                                    .clip(RoundedCornerShape(18.dp))
+                                    .background(Color(0xCC101218))
+                                    .border(BorderStroke(1.dp, glassHairlineBrush()), RoundedCornerShape(18.dp))
+                                    .padding(11.dp),
+                                horizontalAlignment = Alignment.Start
                             ) {
-                                // Square Album Cover at top
                                 AsyncImage(
                                     model = track.coverUrl,
                                     contentDescription = null,
                                     contentScale = ContentScale.Crop,
                                     modifier = Modifier
-                                        .size(148.dp)
-                                        .clip(RoundedCornerShape(2.dp))
-                                        .border(1.dp, Color(0x22FFFFFF), RoundedCornerShape(2.dp))
-                                )
-
-                                Spacer(modifier = Modifier.height(8.dp))
-
-                                // Song Title (Bold)
-                                Text(
-                                    text = track.title,
-                                    fontFamily = CrankrDisplayFont,
-                                    fontSize = 11.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = TextWhite,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                    textAlign = TextAlign.Center,
-                                    modifier = Modifier.fillMaxWidth()
-                                )
-
-                                // Artist Name Below
-                                Text(
-                                    text = track.artist,
-                                    fontFamily = CrankrBodyFont,
-                                    fontSize = 9.sp,
-                                    color = TextSecondary,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                    textAlign = TextAlign.Center,
-                                    modifier = Modifier.fillMaxWidth()
+                                        .fillMaxWidth()
+                                        .aspectRatio(1f)
+                                        .clip(RoundedCornerShape(12.dp))
+                                        .border(0.8.dp, Color.White.copy(alpha = 0.16f), RoundedCornerShape(12.dp))
                                 )
 
                                 Spacer(modifier = Modifier.height(10.dp))
 
-                                // Crankr Logo Text at the very bottom of the card
+                                Text(
+                                    text = track.title,
+                                    fontFamily = CrankrDisplayFont,
+                                    fontSize = 11.5.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = Color.White,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                                Text(
+                                    text = track.artist,
+                                    fontFamily = CrankrBodyFont,
+                                    fontSize = 9.sp,
+                                    color = Color(0xFFA4A8B5),
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+
+                                Spacer(modifier = Modifier.height(8.dp))
+
+                                // Minimal accent progress bar
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .height(2.5.dp)
+                                        .clip(CircleShape)
+                                        .background(Color.White.copy(alpha = 0.14f))
+                                ) {
+                                    Box(
+                                        modifier = Modifier
+                                            .fillMaxWidth(0.42f)
+                                            .fillMaxHeight()
+                                            .clip(CircleShape)
+                                            .background(Primary)
+                                    )
+                                }
+
+                                Spacer(modifier = Modifier.height(10.dp))
+
                                 Row(
                                     modifier = Modifier.fillMaxWidth(),
                                     horizontalArrangement = Arrangement.Center,
@@ -435,19 +512,19 @@ fun PunkShareDialog(
                                         contentDescription = null,
                                         modifier = Modifier.size(11.dp)
                                     )
-                                    Spacer(modifier = Modifier.width(4.dp))
+                                    Spacer(modifier = Modifier.width(5.dp))
                                     Text(
                                         text = "CRANKR",
                                         fontFamily = CrankrDisplayFont,
-                                        fontSize = 8.5.sp,
+                                        fontSize = 8.sp,
                                         fontWeight = FontWeight.Bold,
-                                        color = TextSecondary,
-                                        letterSpacing = 1.sp
+                                        color = Color(0xFFB0B4C0),
+                                        letterSpacing = 1.6.sp
                                     )
                                 }
                             }
                         } else {
-                            // Centered Minimalist Lyric Card
+                            // Frosted Glass Editorial Lyric Card (Header Cover + Clean Bold Lyrics + Watermark)
                             val lineCount = selectedLyrics.size.coerceIn(1, 5)
                             val maxChars = selectedLyrics.maxOfOrNull { it.length } ?: 0
                             val baseSp = when (lineCount) {
@@ -455,7 +532,7 @@ fun PunkShareDialog(
                                 2 -> 12f
                                 3 -> 10.5f
                                 4 -> 9.5f
-                                else -> 8.5f
+                                else -> 8.8f
                             }
                             val charScale = when {
                                 maxChars > 45 -> 0.85f
@@ -463,267 +540,261 @@ fun PunkShareDialog(
                                 else -> 1.0f
                             }
                             val dynamicFontSize = (baseSp * charScale).sp
-                            val dynamicLineHeight = (baseSp * charScale * 1.35f).sp
-                            val quoteFontSize = (baseSp * 1.5f).coerceIn(13f, 19f).sp
+                            val dynamicLineHeight = (baseSp * charScale * 1.32f).sp
 
                             Column(
                                 modifier = Modifier
-                                    .width(166.dp)
-                                    .height(236.dp)
-                                    .clip(RoundedCornerShape(3.dp))
-                                    .background(Color(0xFF141416))
-                                    .border(1.dp, Color(0xFF28282D), RoundedCornerShape(3.dp))
-                                    .padding(9.dp),
-                                verticalArrangement = Arrangement.SpaceBetween,
-                                horizontalAlignment = Alignment.Start
+                                    .width(176.dp)
+                                    .heightIn(min = 180.dp, max = 276.dp)
+                                    .clip(RoundedCornerShape(18.dp))
+                                    .background(Color(0xCC101218))
+                                    .border(BorderStroke(1.dp, glassHairlineBrush()), RoundedCornerShape(18.dp))
+                                    .padding(12.dp),
+                                verticalArrangement = Arrangement.SpaceBetween
                             ) {
-                                // Middle: Multi-line Lyric Quote (replaces square cover)
-                                Box(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .weight(1f),
-                                    contentAlignment = Alignment.CenterStart
-                                ) {
-                                    Column(
+                                // Top Header: Album Cover + Title & Artist
+                                Column {
+                                    Row(
                                         modifier = Modifier.fillMaxWidth(),
-                                        verticalArrangement = Arrangement.Center
+                                        verticalAlignment = Alignment.CenterVertically
                                     ) {
-                                        Text(
-                                            text = "“",
-                                            fontFamily = CrankrDisplayFont,
-                                            fontSize = quoteFontSize,
-                                            fontWeight = FontWeight.Bold,
-                                            color = CrimsonRed,
-                                            lineHeight = quoteFontSize
-                                        )
-
-                                        Row(
+                                        AsyncImage(
+                                            model = track.coverUrl,
+                                            contentDescription = null,
+                                            contentScale = ContentScale.Crop,
                                             modifier = Modifier
-                                                .fillMaxWidth()
-                                                .padding(vertical = 1.dp),
-                                            verticalAlignment = Alignment.CenterVertically
-                                        ) {
-                                            Box(
-                                                modifier = Modifier
-                                                    .width(2.dp)
-                                                    .height((lineCount * 14).coerceIn(14, 56).dp)
-                                                    .background(CrimsonRed, RoundedCornerShape(1.dp))
-                                            )
-                                            Spacer(modifier = Modifier.width(6.dp))
-                                            Column(
-                                                modifier = Modifier.weight(1f),
-                                                verticalArrangement = Arrangement.spacedBy(2.dp)
-                                            ) {
-                                                selectedLyrics.forEach { line ->
-                                                    Text(
-                                                        text = line,
-                                                        fontFamily = CrankrDisplayFont,
-                                                        fontSize = dynamicFontSize,
-                                                        fontWeight = FontWeight.Bold,
-                                                        color = TextWhite,
-                                                        lineHeight = dynamicLineHeight,
-                                                        maxLines = 2,
-                                                        overflow = TextOverflow.Ellipsis
-                                                    )
-                                                }
-                                            }
-                                        }
-
-                                        Text(
-                                            text = "”",
-                                            fontFamily = CrankrDisplayFont,
-                                            fontSize = quoteFontSize,
-                                            fontWeight = FontWeight.Bold,
-                                            color = CrimsonRed,
-                                            lineHeight = quoteFontSize,
-                                            modifier = Modifier.align(Alignment.End)
+                                                .size(28.dp)
+                                                .clip(RoundedCornerShape(7.dp))
+                                                .border(0.8.dp, Color.White.copy(alpha = 0.2f), RoundedCornerShape(7.dp))
                                         )
+                                        Spacer(modifier = Modifier.width(7.dp))
+                                        Column(modifier = Modifier.weight(1f)) {
+                                            Text(
+                                                text = track.title,
+                                                fontFamily = CrankrDisplayFont,
+                                                fontSize = 9.sp,
+                                                fontWeight = FontWeight.Bold,
+                                                color = Color.White,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis
+                                            )
+                                            Text(
+                                                text = track.artist,
+                                                fontFamily = CrankrBodyFont,
+                                                fontSize = 7.5.sp,
+                                                color = Color(0xFFA4A8B5),
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis
+                                            )
+                                        }
                                     }
-                                }
 
-                                // Bottom Footer: Small Thumbnail Cover + Title & Artist + Crankr Logo
-                                Column(modifier = Modifier.fillMaxWidth()) {
+                                    Spacer(modifier = Modifier.height(8.dp))
                                     Box(
                                         modifier = Modifier
                                             .fillMaxWidth()
-                                            .height(1.dp)
-                                            .background(Color(0xFF28282D))
+                                            .height(0.8.dp)
+                                            .background(Color.White.copy(alpha = 0.12f))
                                     )
-                                    Spacer(modifier = Modifier.height(6.dp))
-                                    Row(
-                                        modifier = Modifier.fillMaxWidth(),
-                                        verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.SpaceBetween
+                                }
+
+                                // Middle: Clean Bold Lyrics + Slim Theme Accent Bar
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(vertical = 12.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Box(
+                                        modifier = Modifier
+                                            .width(2.5.dp)
+                                            .height((lineCount * 16).coerceIn(18, 86).dp)
+                                            .clip(CircleShape)
+                                            .background(Primary)
+                                    )
+                                    Spacer(modifier = Modifier.width(8.dp))
+                                    Column(
+                                        modifier = Modifier.weight(1f),
+                                        verticalArrangement = Arrangement.spacedBy(3.dp)
                                     ) {
-                                        Row(
-                                            modifier = Modifier.weight(1f),
-                                            verticalAlignment = Alignment.CenterVertically
-                                        ) {
-                                            AsyncImage(
-                                                model = track.coverUrl,
-                                                contentDescription = null,
-                                                contentScale = ContentScale.Crop,
-                                                modifier = Modifier
-                                                    .size(24.dp)
-                                                    .clip(RoundedCornerShape(3.dp))
-                                                    .border(1.dp, Color(0x22FFFFFF), RoundedCornerShape(3.dp))
+                                        selectedLyrics.forEach { line ->
+                                            Text(
+                                                text = line,
+                                                fontFamily = CrankrDisplayFont,
+                                                fontSize = dynamicFontSize,
+                                                fontWeight = FontWeight.Bold,
+                                                color = Color.White,
+                                                lineHeight = dynamicLineHeight,
+                                                maxLines = 2,
+                                                overflow = TextOverflow.Ellipsis
                                             )
-                                            Spacer(modifier = Modifier.width(5.dp))
-                                            Column(modifier = Modifier.weight(1f)) {
-                                                Text(
-                                                    text = track.title,
-                                                    fontFamily = CrankrDisplayFont,
-                                                    fontSize = 8.sp,
-                                                    fontWeight = FontWeight.Bold,
-                                                    color = TextWhite,
-                                                    maxLines = 1,
-                                                    overflow = TextOverflow.Ellipsis
-                                                )
-                                                Text(
-                                                    text = track.artist,
-                                                    fontFamily = CrankrBodyFont,
-                                                    fontSize = 7.sp,
-                                                    color = TextSecondary,
-                                                    maxLines = 1,
-                                                    overflow = TextOverflow.Ellipsis
-                                                )
-                                            }
                                         }
-
-                                        Spacer(modifier = Modifier.width(4.dp))
-
-                                        Image(
-                                            painter = painterResource(id = R.drawable.crankr_logo),
-                                            contentDescription = null,
-                                            modifier = Modifier.size(13.dp)
-                                        )
                                     }
+                                }
+
+                                // Bottom Watermark
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.Center,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Image(
+                                        painter = painterResource(id = R.drawable.crankr_logo),
+                                        contentDescription = null,
+                                        modifier = Modifier.size(11.dp)
+                                    )
+                                    Spacer(modifier = Modifier.width(5.dp))
+                                    Text(
+                                        text = "CRANKR",
+                                        fontFamily = CrankrDisplayFont,
+                                        fontSize = 8.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = Color(0xFFB0B4C0),
+                                        letterSpacing = 1.6.sp
+                                    )
                                 }
                             }
                         }
                     }
+                }
 
-                    // 2. Color Palette Selector (Baris Lingkaran Pemilih Warna)
-                    Spacer(modifier = Modifier.height(12.dp))
+                Spacer(modifier = Modifier.height(14.dp))
+
+                // 2. Horizontal Glass Background Style Selector Chips
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    StoryBackgroundStyle.values().forEach { style ->
+                        val isSelected = selectedBackgroundStyle == style
+                        val swatchBrush = remember(style, storyPalette) {
+                            storyPalette.getBrush(style)
+                        }
+                        Surface(
+                            shape = CircleShape,
+                            color = if (isSelected) Primary.copy(alpha = 0.16f) else CardSurface.copy(alpha = 0.72f),
+                            border = BorderStroke(
+                                width = if (isSelected) 1.2.dp else 0.8.dp,
+                                color = if (isSelected) Primary else Border
+                            ),
+                            modifier = Modifier
+                                .clip(CircleShape)
+                                .springPressable(0.95f)
+                                .clickable {
+                                    selectedBackgroundStyle = style
+                                    onBackgroundStyleChange?.invoke(style)
+                                }
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(start = 6.dp, end = 12.dp, top = 6.dp, bottom = 6.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(7.dp)
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(18.dp)
+                                        .clip(CircleShape)
+                                        .background(swatchBrush)
+                                        .border(1.dp, Color.White.copy(alpha = 0.35f), CircleShape)
+                                )
+                                Text(
+                                    text = style.displayName,
+                                    fontFamily = CrankrBodyFont,
+                                    fontSize = 11.5.sp,
+                                    fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                                    color = if (isSelected) TextPrimary else TextSecondary
+                                )
+                            }
+                        }
+                    }
+                }
+
+                // 3. Lyric Mode: Glassmorphism Multi-line Lyric Picker
+                if (selectedMode == ShareCardMode.LYRIC && availableLyrics.isNotEmpty()) {
+                    Spacer(modifier = Modifier.height(16.dp))
 
                     Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 12.dp, vertical = 2.dp),
-                        horizontalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterHorizontally),
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        StoryBackgroundStyle.values().forEach { style ->
-                            val isSelected = (selectedBackgroundStyle == style)
-                            val swatchBrush = remember(style, storyPalette) {
-                                storyPalette.getBrush(style)
-                            }
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = "Pilih Baris Lirik",
+                                fontFamily = CrankrDisplayFont,
+                                fontSize = 14.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = TextPrimary
+                            )
+                            Text(
+                                text = "Ketuk baris awal & akhir (1–5 baris)",
+                                fontFamily = CrankrBodyFont,
+                                fontSize = 11.sp,
+                                color = TextSecondary
+                            )
+                        }
 
-                            Box(
-                                modifier = Modifier
-                                    .size(34.dp)
-                                    .clip(CircleShape)
-                                    .then(
-                                        if (isSelected) {
-                                            Modifier.border(2.5.dp, Color.White, CircleShape)
-                                        } else {
-                                            Modifier.border(1.dp, Color(0x33FFFFFF), CircleShape)
-                                        }
-                                    )
-                                    .padding(if (isSelected) 3.5.dp else 2.dp)
-                                    .clip(CircleShape)
-                                    .background(swatchBrush)
-                                    .clickable {
-                                        selectedBackgroundStyle = style
-                                        onBackgroundStyleChange?.invoke(style)
-                                    }
+                        Surface(
+                            shape = CircleShape,
+                            color = Primary.copy(alpha = 0.16f),
+                            border = BorderStroke(1.dp, Primary.copy(alpha = 0.55f))
+                        ) {
+                            Text(
+                                text = "${selectedLyrics.size} / 5",
+                                fontFamily = CrankrDisplayFont,
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = Primary,
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
                             )
                         }
                     }
 
-                    // 3. If Lyric Mode: Interactive Multi-line Lyric Picker list
-                    if (selectedMode == ShareCardMode.LYRIC && availableLyrics.isNotEmpty()) {
-                        Spacer(modifier = Modifier.height(14.dp))
-
-                        // Header & Counter Badge
+                    if (feedbackNotice != null) {
+                        Spacer(modifier = Modifier.height(8.dp))
                         Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Column {
-                                Text(
-                                    text = "PILIH BARIS LIRIK:",
-                                    fontFamily = CrankrDisplayFont,
-                                    fontSize = 11.5.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = CrimsonRed
-                                )
-                                Text(
-                                    text = "Ketuk baris awal lalu baris akhir (min. 1, maks. 5 baris)",
-                                    fontFamily = CrankrBodyFont,
-                                    fontSize = 9.5.sp,
-                                    color = TextSecondary
-                                )
-                            }
-
-                            Surface(
-                                shape = RoundedCornerShape(10.dp),
-                                color = CrimsonRedSoft,
-                                border = BorderStroke(1.dp, CrimsonRed)
-                            ) {
-                                Text(
-                                    text = "${selectedLyrics.size} / 5 BARIS",
-                                    fontFamily = CrankrDisplayFont,
-                                    fontSize = 9.5.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = CrimsonRed,
-                                    modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp)
-                                )
-                            }
-                        }
-
-                        // Visual feedback banner
-                        if (feedbackNotice != null) {
-                            Spacer(modifier = Modifier.height(5.dp))
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .clip(RoundedCornerShape(3.dp))
-                                    .background(CrimsonRedSoft)
-                                    .padding(horizontal = 8.dp, vertical = 4.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Default.Info,
-                                    contentDescription = null,
-                                    tint = CrimsonRed,
-                                    modifier = Modifier.size(13.dp)
-                                )
-                                Spacer(modifier = Modifier.width(5.dp))
-                                Text(
-                                    text = feedbackNotice!!,
-                                    fontFamily = CrankrBodyFont,
-                                    fontSize = 10.sp,
-                                    fontWeight = FontWeight.SemiBold,
-                                    color = TextWhite
-                                )
-                            }
-                        }
-
-                        Spacer(modifier = Modifier.height(6.dp))
-
-                        // Scrollable Lyric Line List
-                        Column(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .height(160.dp)
-                                .clip(RoundedCornerShape(4.dp))
-                                .background(CardBackground)
-                                .border(1.dp, BorderSubtle, RoundedCornerShape(4.dp))
+                                .clip(RoundedCornerShape(12.dp))
+                                .background(Primary.copy(alpha = 0.14f))
+                                .padding(horizontal = 12.dp, vertical = 7.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Info,
+                                contentDescription = null,
+                                tint = Primary,
+                                modifier = Modifier.size(14.dp)
+                            )
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text(
+                                text = feedbackNotice!!,
+                                fontFamily = CrankrBodyFont,
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = TextPrimary
+                            )
+                        }
+                    }
+
+                    Spacer(modifier = Modifier.height(10.dp))
+
+                    GlassSurface(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(168.dp),
+                        shape = RoundedCornerShape(18.dp),
+                        containerColor = CardSurface.copy(alpha = 0.72f)
+                    ) {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxSize()
                                 .verticalScroll(pickerScrollState)
-                                .padding(6.dp),
-                            verticalArrangement = Arrangement.spacedBy(4.dp)
+                                .padding(8.dp),
+                            verticalArrangement = Arrangement.spacedBy(5.dp)
                         ) {
                             availableLyrics.forEachIndexed { index, lineText ->
                                 val isSelected = index in startLineIndex..endLineIndex
@@ -732,82 +803,69 @@ fun PunkShareDialog(
                                 val orderNum = if (isSelected) (index - startLineIndex + 1) else null
 
                                 Surface(
-                                    shape = RoundedCornerShape(3.dp),
-                                    color = if (isSelected) CrimsonRedSoft else Color.Transparent,
-                                    border = if (isSelected) BorderStroke(1.dp, CrimsonRed) else null,
+                                    shape = RoundedCornerShape(12.dp),
+                                    color = if (isSelected) Primary.copy(alpha = 0.18f) else Color.Transparent,
+                                    border = if (isSelected) BorderStroke(1.dp, Primary.copy(alpha = 0.65f)) else null,
                                     modifier = Modifier
                                         .fillMaxWidth()
+                                        .clip(RoundedCornerShape(12.dp))
                                         .clickable { onLyricLineTapped(index) }
                                 ) {
                                     Row(
                                         modifier = Modifier
                                             .fillMaxWidth()
-                                            .padding(horizontal = 8.dp, vertical = 5.dp),
+                                            .padding(horizontal = 10.dp, vertical = 8.dp),
                                         verticalAlignment = Alignment.CenterVertically
                                     ) {
                                         if (isSelected) {
                                             Box(
                                                 modifier = Modifier
-                                                    .size(17.dp)
-                                                    .background(CrimsonRed, CircleShape),
+                                                    .size(20.dp)
+                                                    .background(Primary, CircleShape),
                                                 contentAlignment = Alignment.Center
                                             ) {
                                                 Text(
                                                     text = "$orderNum",
                                                     fontFamily = CrankrDisplayFont,
-                                                    fontSize = 9.sp,
+                                                    fontSize = 10.sp,
                                                     fontWeight = FontWeight.Bold,
-                                                    color = TextWhite
+                                                    color = OnPrimary
                                                 )
                                             }
                                         } else {
                                             Text(
                                                 text = "${index + 1}",
                                                 fontFamily = CrankrBodyFont,
-                                                fontSize = 9.5.sp,
+                                                fontSize = 10.5.sp,
                                                 color = TextMuted,
-                                                modifier = Modifier.width(17.dp),
+                                                modifier = Modifier.width(20.dp),
                                                 textAlign = TextAlign.Center
                                             )
                                         }
 
-                                        Spacer(modifier = Modifier.width(8.dp))
+                                        Spacer(modifier = Modifier.width(10.dp))
 
                                         Text(
                                             text = lineText,
                                             fontFamily = CrankrBodyFont,
-                                            fontSize = 11.5.sp,
-                                            color = if (isSelected) TextWhite else TextSecondary,
+                                            fontSize = 12.5.sp,
+                                            color = if (isSelected) TextPrimary else TextSecondary,
                                             fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
                                             modifier = Modifier.weight(1f)
                                         )
 
-                                        if (isStart) {
+                                        if (isStart || isEnd) {
                                             Surface(
-                                                color = CrimsonRedDark,
-                                                shape = RoundedCornerShape(2.dp)
+                                                color = Primary.copy(alpha = 0.25f),
+                                                shape = CircleShape
                                             ) {
                                                 Text(
-                                                    text = "AWAL",
+                                                    text = if (isStart) "AWAL" else "AKHIR",
                                                     fontFamily = CrankrDisplayFont,
-                                                    fontSize = 7.5.sp,
+                                                    fontSize = 8.5.sp,
                                                     fontWeight = FontWeight.Bold,
-                                                    color = TextWhite,
-                                                    modifier = Modifier.padding(horizontal = 4.dp, vertical = 1.dp)
-                                                )
-                                            }
-                                        } else if (isEnd) {
-                                            Surface(
-                                                color = CrimsonRedDark,
-                                                shape = RoundedCornerShape(2.dp)
-                                            ) {
-                                                Text(
-                                                    text = "AKHIR",
-                                                    fontFamily = CrankrDisplayFont,
-                                                    fontSize = 7.5.sp,
-                                                    fontWeight = FontWeight.Bold,
-                                                    color = TextWhite,
-                                                    modifier = Modifier.padding(horizontal = 4.dp, vertical = 1.dp)
+                                                    color = Primary,
+                                                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
                                                 )
                                             }
                                         }
@@ -817,111 +875,80 @@ fun PunkShareDialog(
                         }
                     }
                 }
+            }
 
-                Spacer(modifier = Modifier.height(12.dp))
+            Spacer(modifier = Modifier.height(14.dp))
 
-                // Action Buttons: Share to Instagram Stories vs General Share
-                if (isGeneratingImage) {
+            // Action Bar: Primary Instagram Story Pill + Secondary Row (Bagikan Lainnya + Simpan Galeri)
+            if (isGeneratingImage) {
+                Row(
+                    modifier = Modifier.padding(vertical = 14.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    CircularProgressIndicator(color = Primary, strokeWidth = 2.5.dp, modifier = Modifier.size(20.dp))
+                    Spacer(modifier = Modifier.width(10.dp))
+                    Text(
+                        text = "Menyiapkan kartu 1080×1920...",
+                        fontFamily = CrankrBodyFont,
+                        fontSize = 12.5.sp,
+                        color = TextPrimary
+                    )
+                }
+            } else {
+                Surface(
+                    onClick = {
+                        isGeneratingImage = true
+                        coroutineScope.launch {
+                            val uri = renderCurrentCard()
+                            isGeneratingImage = false
+                            if (uri != null) {
+                                PunkShareCardGenerator.shareToInstagramStory(context, uri, track)
+                            } else {
+                                Toast.makeText(context, "Gagal membuat gambar story", Toast.LENGTH_SHORT).show()
+                            }
+                        }
+                    },
+                    shape = CircleShape,
+                    color = Primary,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(48.dp)
+                        .springPressable(0.96f)
+                ) {
                     Row(
-                        modifier = Modifier.padding(vertical = 12.dp),
+                        modifier = Modifier.fillMaxSize(),
+                        horizontalArrangement = Arrangement.Center,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        CircularProgressIndicator(color = CrimsonRed, modifier = Modifier.size(20.dp))
-                        Spacer(modifier = Modifier.width(10.dp))
+                        Icon(
+                            imageVector = Icons.Default.Share,
+                            contentDescription = null,
+                            tint = OnPrimary,
+                            modifier = Modifier.size(17.dp)
+                        )
+                        Spacer(modifier = Modifier.width(8.dp))
                         Text(
-                            text = "Merender kartu resolusi tinggi (1080x1920)...",
-                            fontFamily = CrankrBodyFont,
-                            fontSize = 12.sp,
-                            color = TextWhite
+                            text = "Bagikan ke Instagram Story",
+                            fontFamily = CrankrDisplayFont,
+                            fontSize = 13.5.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = OnPrimary
                         )
                     }
-                } else {
-                    // Instagram Stories Primary Button
+                }
+
+                Spacer(modifier = Modifier.height(8.dp))
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    // Secondary 1: General Share
                     Surface(
                         onClick = {
                             isGeneratingImage = true
                             coroutineScope.launch {
-                                val uri: Uri? = if (selectedMode == ShareCardMode.SONG) {
-                                    PunkShareCardGenerator.generateSongCard(
-                                        context = context,
-                                        track = track,
-                                        coverBitmap = coverBitmap,
-                                        backgroundStyle = selectedBackgroundStyle,
-                                        palette = extractedPalette
-                                    )
-                                } else {
-                                    PunkShareCardGenerator.generateLyricCard(
-                                        context = context,
-                                        track = track,
-                                        coverBitmap = coverBitmap,
-                                        lyrics = selectedLyrics,
-                                        backgroundStyle = selectedBackgroundStyle,
-                                        palette = extractedPalette
-                                    )
-                                }
-                                isGeneratingImage = false
-                                if (uri != null) {
-                                    PunkShareCardGenerator.shareToInstagramStory(context, uri, track)
-                                } else {
-                                    Toast.makeText(context, "Gagal membuat gambar share", Toast.LENGTH_SHORT).show()
-                                }
-                            }
-                        },
-                        shape = RoundedCornerShape(4.dp),
-                        color = CrimsonRed,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(44.dp)
-                            .springPressable(0.95f)
-                    ) {
-                        Row(
-                            modifier = Modifier.fillMaxSize(),
-                            horizontalArrangement = Arrangement.Center,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.Share,
-                                contentDescription = null,
-                                tint = TextWhite,
-                                modifier = Modifier.size(16.dp)
-                            )
-                            Spacer(modifier = Modifier.width(8.dp))
-                            Text(
-                                text = "SHARE KE INSTAGRAM STORIES",
-                                fontFamily = CrankrDisplayFont,
-                                fontSize = 12.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = TextWhite,
-                                letterSpacing = 0.5.sp
-                            )
-                        }
-                    }
-
-                    Spacer(modifier = Modifier.height(8.dp))
-
-                    // Secondary: General Share (WhatsApp, Telegram, etc.)
-                    Surface(
-                        onClick = {
-                            isGeneratingImage = true
-                            coroutineScope.launch {
-                                val uri: Uri? = if (selectedMode == ShareCardMode.SONG) {
-                                    PunkShareCardGenerator.generateSongCard(
-                                        context = context,
-                                        track = track,
-                                        coverBitmap = coverBitmap,
-                                        backgroundStyle = selectedBackgroundStyle,
-                                        palette = extractedPalette
-                                    )
-                                } else {
-                                    PunkShareCardGenerator.generateLyricCard(
-                                        context = context,
-                                        track = track,
-                                        coverBitmap = coverBitmap,
-                                        lyrics = selectedLyrics,
-                                        backgroundStyle = selectedBackgroundStyle,
-                                        palette = extractedPalette
-                                    )
-                                }
+                                val uri = renderCurrentCard()
                                 isGeneratingImage = false
                                 if (uri != null) {
                                     val customText = if (selectedMode == ShareCardMode.SONG) {
@@ -936,13 +963,13 @@ fun PunkShareDialog(
                                 }
                             }
                         },
-                        shape = RoundedCornerShape(4.dp),
-                        color = CardBackground,
-                        border = CardDefaults.outlinedCardBorder().copy(brush = androidx.compose.ui.graphics.SolidColor(BorderSubtle)),
+                        shape = CircleShape,
+                        color = CardSurface.copy(alpha = 0.85f),
+                        border = BorderStroke(0.8.dp, glassHairlineBrush()),
                         modifier = Modifier
-                            .fillMaxWidth()
-                            .height(40.dp)
-                            .springPressable(0.95f)
+                            .weight(1f)
+                            .height(44.dp)
+                            .springPressable(0.96f)
                     ) {
                         Row(
                             modifier = Modifier.fillMaxSize(),
@@ -950,12 +977,58 @@ fun PunkShareDialog(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Text(
-                                text = "BAGIKAN KE MEDSOS LAINNYA",
+                                text = "Medsos Lain",
                                 fontFamily = CrankrDisplayFont,
-                                fontSize = 11.sp,
+                                fontSize = 12.5.sp,
                                 fontWeight = FontWeight.Bold,
-                                color = TextSecondary,
-                                letterSpacing = 0.5.sp
+                                color = TextPrimary
+                            )
+                        }
+                    }
+
+                    // Secondary 2: Save directly to Gallery (Pictures/Crankr)
+                    Surface(
+                        onClick = {
+                            isGeneratingImage = true
+                            coroutineScope.launch {
+                                val uri = renderCurrentCard()
+                                val ok = if (uri != null) {
+                                    PunkShareCardGenerator.saveUriToGallery(context, uri, track)
+                                } else false
+                                isGeneratingImage = false
+                                Toast.makeText(
+                                    context,
+                                    if (ok) "Tersimpan di Galeri (Pictures/Crankr)" else "Gagal menyimpan ke Galeri",
+                                    Toast.LENGTH_SHORT
+                                ).show()
+                            }
+                        },
+                        shape = CircleShape,
+                        color = CardSurface.copy(alpha = 0.85f),
+                        border = BorderStroke(0.8.dp, glassHairlineBrush()),
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(44.dp)
+                            .springPressable(0.96f)
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxSize(),
+                            horizontalArrangement = Arrangement.Center,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Download,
+                                contentDescription = null,
+                                tint = TextPrimary,
+                                modifier = Modifier.size(16.dp)
+                            )
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text(
+                                text = "Simpan Galeri",
+                                fontFamily = CrankrDisplayFont,
+                                fontSize = 12.5.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = TextPrimary
                             )
                         }
                     }
@@ -963,3 +1036,4 @@ fun PunkShareDialog(
             }
         }
     }
+}

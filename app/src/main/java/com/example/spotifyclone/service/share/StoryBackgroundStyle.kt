@@ -5,27 +5,40 @@ import android.graphics.Paint
 import android.graphics.Shader
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import com.example.spotifyclone.theme.PitchBlack
+import androidx.compose.ui.graphics.toArgb
+import com.example.spotifyclone.theme.Background
+import com.example.spotifyclone.theme.HomeTopGlow
+import com.example.spotifyclone.theme.Primary
+import com.example.spotifyclone.theme.PrimaryDark
 
 enum class StoryBackgroundStyle(val displayName: String) {
-    SOLID_BLACK("Solid Black"),
-    SOLID_DOMINANT("Warna Dominan"),
+    GLASS_BLUR("Glass Cover"),
     GRADIENT_DOMINANT("Gradien Cover"),
-    GRADIENT_CRANKR("Gradien Crankr")
+    SOLID_DOMINANT("Warna Dominan"),
+    GRADIENT_CRANKR("Tema Crankr"),
+    SOLID_BLACK("OLED Hitam")
 }
 
 data class StoryColorPalette(
     val dominantColor: Color = Color(0xFFE50914),
-    val secondaryColor: Color = Color(0xFF240A10),
-    val dominantColorInt: Int = android.graphics.Color.parseColor("#E50914")
+    val secondaryColor: Color = Color(0xFF1A1A20),
+    val dominantColorInt: Int = android.graphics.Color.parseColor("#E50914"),
+    val themeAccentColor: Color = Primary,
+    val themeBackgroundColor: Color = Background,
+    val themeGlowColor: Color = HomeTopGlow
 ) {
-    val pitchBlackColor = PitchBlack
-    val pitchBlackInt: Int = android.graphics.Color.parseColor("#0D0D0D")
-    val crankrBloodRedInt: Int = android.graphics.Color.parseColor("#5A050A")
-    val crankrBloodRedColor = Color(0xFF5A050A)
+    val pitchBlackColor: Color = Color(0xFF050608)
+    val pitchBlackInt: Int = android.graphics.Color.parseColor("#050608")
+    val themeAccentInt: Int get() = themeAccentColor.toArgb()
+    val themeBackgroundInt: Int get() = themeBackgroundColor.toArgb()
+    val themeGlowInt: Int get() = themeGlowColor.toArgb()
+    val themeDarkAccentInt: Int get() = PrimaryDark.toArgb()
 
     fun getBrush(style: StoryBackgroundStyle): Brush {
         return when (style) {
+            StoryBackgroundStyle.GLASS_BLUR -> Brush.verticalGradient(
+                listOf(dominantColor.copy(alpha = 0.72f), pitchBlackColor)
+            )
             StoryBackgroundStyle.SOLID_BLACK -> Brush.linearGradient(
                 listOf(pitchBlackColor, pitchBlackColor)
             )
@@ -36,7 +49,7 @@ data class StoryColorPalette(
                 listOf(dominantColor, pitchBlackColor)
             )
             StoryBackgroundStyle.GRADIENT_CRANKR -> Brush.verticalGradient(
-                listOf(pitchBlackColor, crankrBloodRedColor)
+                listOf(themeAccentColor.copy(alpha = 0.75f), themeGlowColor, themeBackgroundColor)
             )
         }
     }
@@ -45,14 +58,7 @@ data class StoryColorPalette(
         return Paint().apply {
             isAntiAlias = true
             when (style) {
-                StoryBackgroundStyle.SOLID_BLACK -> {
-                    color = pitchBlackInt
-                    shader = null
-                }
-                StoryBackgroundStyle.SOLID_DOMINANT -> {
-                    color = dominantColorInt
-                    shader = null
-                }
+                StoryBackgroundStyle.GLASS_BLUR,
                 StoryBackgroundStyle.GRADIENT_DOMINANT -> {
                     shader = LinearGradient(
                         0f, 0f, 0f, height,
@@ -61,11 +67,19 @@ data class StoryColorPalette(
                         Shader.TileMode.CLAMP
                     )
                 }
+                StoryBackgroundStyle.SOLID_BLACK -> {
+                    color = pitchBlackInt
+                    shader = null
+                }
+                StoryBackgroundStyle.SOLID_DOMINANT -> {
+                    color = dominantColorInt
+                    shader = null
+                }
                 StoryBackgroundStyle.GRADIENT_CRANKR -> {
                     shader = LinearGradient(
                         0f, 0f, 0f, height,
-                        intArrayOf(pitchBlackInt, crankrBloodRedInt),
-                        floatArrayOf(0f, 1f),
+                        intArrayOf(themeDarkAccentInt, themeGlowInt, themeBackgroundInt),
+                        floatArrayOf(0f, 0.45f, 1f),
                         Shader.TileMode.CLAMP
                     )
                 }

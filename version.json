@@ -1,7 +1,7 @@
 ﻿{
-    "versionCode":  96,
-    "versionName":  "1.95",
+    "versionCode":  97,
+    "versionName":  "1.96",
     "downloadUrl":  "https://github.com/astrojustakid/Crankr/releases/latest/download/crankr.apk",
-    "changelog":  "[PERBAIKAN BUG]\n- Perbaikan akar masalah lagu stuck di tengah lagu lalu reset ke 0:00 (eviksi otomatis fragmen SimpleCache terpotong lewat evictTrackStreamCache + cache key kandidat segar, penerapan pendingSeekPositionMs saat STATE_READY agar lanjut di detik terakhir, serta refresh URL segar untuk videoId yang sama terlebih dahulu)\n\n[CATATAN]\n- Build rilis stabil Crankr.",
+    "changelog":  "[FITUR BARU]\n- Rombak total Share Story \u0026 Kutipan Lirik ke desain Crankr 2.0 Glassmorphism (otomatis ikut 6 tema aktif)\r\n- Gaya latar baru Glass Cover (blur artwork album real-time) \u0026 layout kartu lirik editorial modern\r\n- Tombol baru Simpan Galeri (Pictures/Crankr) langsung dari dialog Share Story\n\n[PERBAIKAN BUG]\n- Perbaiki kontras teks \u0026 warna tombol Share Story di semua 6 tema Crankr (Aura Liquid, Midnight Jade, Sunset Amber, Solaris Gold, Kinetic Mono)",
     "mandatory":  false
 }
