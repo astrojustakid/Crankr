@@ -1494,6 +1494,14 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
                 streamWatchdogJob = null
                 val current = _currentTrack.value ?: return
 
+                // Simpan posisi terakhir agar pemulihan stream melanjutkan tepat di posisi macet (tidak ulang ke 0:00)
+                val lastPos = if (exoPlayer.currentPosition > 1000L) exoPlayer.currentPosition else _currentPosition.value
+                if (lastPos > 1000L && pendingSeekPositionMs == 0L) {
+                    pendingSeekPositionMs = lastPos
+                }
+                // Buang fragmen cache korup/terpotong di SimpleCache agar kandidat berikutnya tidak membaca ulang data macet
+                evictTrackStreamCache(current)
+
                 // Jika masih ada kandidat stream cadangan, langsung beralih ke stream berikutnya
                 if (candidateStreamUrls.isNotEmpty() && currentCandidateIndex + 1 < candidateStreamUrls.size) {
                     Log.w("CRANKR_STREAM", "ExoPlayer error kandidat $currentCandidateIndex: ${error.message}. Beralih ke kandidat ${currentCandidateIndex + 1}")
@@ -1616,6 +1624,7 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
                                             pendingSeekPositionMs = lastPos
                                         }
                                         Log.w("CRANKR_STREAM", "Watchdog: STATE_BUFFERING melebihi ${timeoutMs}ms pada posisi ${lastPos}ms. Mengalihkan kandidat.")
+                                        evictTrackStreamCache(current)
                                         if (candidateStreamUrls.isNotEmpty() && currentCandidateIndex + 1 < candidateStreamUrls.size) {
                                             playDirectStreamWithFallback(current, candidateStreamUrls, currentCandidateIndex + 1)
                                         } else {
@@ -1630,6 +1639,15 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
                         streamWatchdogJob = null
                         exoPlayer.volume = 1.0f
                         _duration.value = exoPlayer.duration.coerceAtLeast(1L)
+                        // Terapkan pendingSeekPositionMs saat stream benar-benar READY agar tidak reset ke 0:00 setelah pulih di tengah lagu
+                        if (pendingSeekPositionMs > 1000L) {
+                            val targetPos = pendingSeekPositionMs.coerceAtMost((exoPlayer.duration - 1500L).coerceAtLeast(0L))
+                            if (targetPos > 1000L && kotlin.math.abs(exoPlayer.currentPosition - targetPos) > 2500L) {
+                                exoPlayer.seekTo(targetPos)
+                                _currentPosition.value = targetPos
+                            }
+                            pendingSeekPositionMs = 0L
+                        }
                         val sid = exoPlayer.audioSessionId
                         if (sid > 0 && sid != android.media.AudioTrack.ERROR_BAD_VALUE) {
                             initAudioEffects(sid)
@@ -2141,7 +2159,9 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
         try {
             val artworkUri = if (track.coverUrl.isNotBlank()) Uri.parse(track.coverUrl) else null
             val exactVid = getExactVideoId(track) ?: track.youtubeVideoId
-            val customKey = exactVid ?: track.id
+            val baseKey = exactVid ?: track.id
+            // Gunakan cache key segar jika beralih ke kandidat cadangan agar tidak membaca ulang byte terpotong dari SimpleCache
+            val customKey = if (candidateIndex > 0) "${baseKey}_r${playbackRetryCount}_c$candidateIndex" else baseKey
 
             val mediaItem = MediaItem.Builder()
                 .setMediaId(track.id)
@@ -2164,6 +2184,9 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
                 val cur = if (exoPlayer.currentPosition > 1000L) exoPlayer.currentPosition else _currentPosition.value
                 if (cur > 1000L) cur else 0L
             }
+            if (seekTarget > 1000L) {
+                pendingSeekPositionMs = seekTarget
+            }
 
             exoPlayer.stop()
             exoPlayer.clearMediaItems()
@@ -2172,7 +2195,6 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
             if (seekTarget > 0L) {
                 exoPlayer.seekTo(seekTarget)
                 _currentPosition.value = seekTarget
-                pendingSeekPositionMs = 0L
             }
             exoPlayer.volume = 1.0f
 
@@ -2217,6 +2239,21 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
         }
     }
 
+    private fun evictTrackStreamCache(track: Track) {
+        val exactVid = getExactVideoId(track) ?: track.youtubeVideoId
+        val keys = listOfNotNull(exactVid, track.id).distinct()
+        viewModelScope.launch(Dispatchers.IO) {
+            try {
+                val cache = MediaCacheManager.getCache(getApplication())
+                keys.forEach { key ->
+                    try {
+                        cache.removeResource(key)
+                    } catch (_: Exception) {}
+                }
+            } catch (_: Exception) {}
+        }
+    }
+
     private fun handleStreamFailure(track: Track) {
         if (_currentTrack.value?.id != track.id) return
         val expectedSessionId = playbackSessionCounter.get()
@@ -2225,6 +2262,7 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
         if (savedPos > 1000L && pendingSeekPositionMs == 0L) {
             pendingSeekPositionMs = savedPos
         }
+        evictTrackStreamCache(track)
 
         streamWatchdogJob?.cancel()
         streamWatchdogJob = null
@@ -2260,15 +2298,29 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
 
         if (playbackRetryCount < maxPlaybackRetries) {
             playbackRetryCount++
-            val failedVid = track.youtubeVideoId.orEmpty()
-            if (failedVid.isNotBlank()) {
-                AudioStreamResolver.markVideoRestricted(failedVid)
-            }
+            val failedVid = getExactVideoId(track) ?: track.youtubeVideoId.orEmpty()
 
             streamFailureRetryJob = viewModelScope.launch {
-                delay(800L * playbackRetryCount)
+                delay(500L * playbackRetryCount)
                 if (!isActive || playbackSessionCounter.get() != expectedSessionId || _currentTrack.value?.id != track.id) {
                     return@launch
+                }
+
+                // Percobaan 1: Segarkan URL stream baru untuk videoId yang SAMA dulu (mengatasi throttling/expired mid-song)
+                if (playbackRetryCount == 1 && failedVid.length == 11) {
+                    AudioStreamResolver.clearStreamCache()
+                    val refreshedCandidates = AudioStreamResolver.resolveCandidateStreamUrls(failedVid)
+                    if (!isActive || playbackSessionCounter.get() != expectedSessionId || _currentTrack.value?.id != track.id) {
+                        return@launch
+                    }
+                    if (refreshedCandidates.isNotEmpty()) {
+                        playDirectStreamWithFallback(track, refreshedCandidates, 0)
+                        return@launch
+                    }
+                }
+
+                if (failedVid.isNotBlank()) {
+                    AudioStreamResolver.markVideoRestricted(failedVid)
                 }
 
                 val altVid = AudioStreamResolver.resolveAlternativeVideoId(

@@ -1,7 +1,7 @@
 ﻿{
-    "versionCode":  95,
-    "versionName":  "1.94",
+    "versionCode":  96,
+    "versionName":  "1.95",
     "downloadUrl":  "https://github.com/astrojustakid/Crankr/releases/latest/download/crankr.apk",
-    "changelog":  "[PERBAIKAN BUG]\n- Perbaikan race condition lagu macet menimpa lagu berikutnya setelah klik Next (penambahan playbackSessionCounter + pembatalan streamFailureRetryJob \u0026 guard aktif di PlayerViewModel) serta perbaikan URL Bandcamp Buy-Only agar lagu yang hanya dijual per-album mengarah ke halaman Album dengan subdomain band yang valid (tanpa error 404)\n\n[CATATAN]\n- Build rilis Crankr terbaru.",
+    "changelog":  "[PERBAIKAN BUG]\n- Perbaikan akar masalah lagu stuck di tengah lagu lalu reset ke 0:00 (eviksi otomatis fragmen SimpleCache terpotong lewat evictTrackStreamCache + cache key kandidat segar, penerapan pendingSeekPositionMs saat STATE_READY agar lanjut di detik terakhir, serta refresh URL segar untuk videoId yang sama terlebih dahulu)\n\n[CATATAN]\n- Build rilis stabil Crankr.",
     "mandatory":  false
 }
