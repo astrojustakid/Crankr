@@ -106,16 +106,16 @@
         const rotZ = -cos * 5.5;
         const rotX = -6 - sin * 3;
 
-        // Smooth depth scaling & cinematic lighting (darkened behind, crisp & vivid in front)
+        // Smooth depth scaling & cinematic lighting (front cards 100% solid, zero bleed-through!)
         const depthNorm = (sin + 1) / 2; // 0 (far back) -> 1 (front)
         const scale = 0.64 + depthNorm * 0.44;
-        const brightness = 0.38 + depthNorm * 0.67;
-        const opacity = 0.48 + depthNorm * 0.52;
+        const brightness = 0.40 + depthNorm * 0.65;
+        const opacity = sin >= -0.05 ? 1 : (0.55 + depthNorm * 0.9);
         const zIndex = sin >= -0.05 ? Math.round(18 + depthNorm * 12) : Math.round(4 + depthNorm * 8);
 
-        el.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, ${(z * 0.45).toFixed(1)}px) scale(${scale.toFixed(3)}) rotateY(${rotY.toFixed(1)}deg) rotateX(${rotX.toFixed(1)}deg) rotateZ(${rotZ.toFixed(1)}deg)`;
+        el.style.transform = `perspective(1150px) translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0px) scale(${scale.toFixed(3)}) rotateY(${rotY.toFixed(1)}deg) rotateX(${rotX.toFixed(1)}deg) rotateZ(${rotZ.toFixed(1)}deg)`;
         el.style.zIndex = String(zIndex);
-        el.style.opacity = opacity.toFixed(3);
+        el.style.opacity = Math.min(1, opacity).toFixed(3);
         el.style.filter = `brightness(${brightness.toFixed(2)})`;
       }
 

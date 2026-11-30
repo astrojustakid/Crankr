@@ -276,7 +276,7 @@ a:focus-visible, button:focus-visible { outline: 2px solid var(--accent); outlin
 }
 
 .vortex-front {
-  z-index: 17;
+  z-index: 16;
   mix-blend-mode: screen;
   animation: vortexBreatheFront 7s ease-in-out infinite alternate;
 }
@@ -319,7 +319,6 @@ img.is-swapping { opacity: 0.32; filter: blur(3px); transform: scale(0.985); }
   position: absolute;
   inset: 0;
   pointer-events: none;
-  transform-style: preserve-3d;
 }
 
 .orbit-item {
