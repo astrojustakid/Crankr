@@ -382,7 +382,7 @@ object PunkShareCardGenerator {
                 isAntiAlias = true
             }
 
-            val lyricContentWidth = innerWidth - 36
+            val lyricContentWidth = innerWidth
             val layouts = safeLyrics.map { line ->
                 StaticLayout.Builder.obtain(line, 0, line.length, lyricPaint, lyricContentWidth)
                     .setAlignment(Layout.Alignment.ALIGN_NORMAL)
@@ -459,24 +459,15 @@ object PunkShareCardGenerator {
             }
             canvas.drawLine(cardLeft + cardPadding, dividerY, cardLeft + cardWidth - cardPadding, dividerY, divPaint)
 
-            // 4. CENTER STAGE: Clean Bold Lyrics + Slim Glowing Theme Accent Bar (No cheesy giant quotes!)
+            // 4. CENTER STAGE: Clean Bold Lyrics flush-left aligned with album cover
             val footerTop = cardTop + cardHeight - cardPadding - footerHeight
             val lyricAreaCenterY = (dividerY + 24f + footerTop - 24f) / 2f
             var curY = lyricAreaCenterY - (totalLinesHeight / 2f)
 
-            val accentBarPaint = Paint().apply {
-                color = storyPalette.themeAccentInt
-                isAntiAlias = true
-            }
-            val barLeft = cardLeft + cardPadding
-            canvas.drawRoundRect(
-                RectF(barLeft, curY + 6f, barLeft + 8f, curY + totalLinesHeight - 6f),
-                4f, 4f, accentBarPaint
-            )
-
+            val lyricLeft = cardLeft + cardPadding
             layouts.forEach { layout ->
                 canvas.save()
-                canvas.translate(barLeft + 34f, curY)
+                canvas.translate(lyricLeft, curY)
                 layout.draw(canvas)
                 canvas.restore()
                 curY += layout.height + lineGap
