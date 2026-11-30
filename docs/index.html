@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Anton&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=7" />
+  <link rel="stylesheet" href="styles.css?v=8" />
 </head>
 <body>
   <div class="scroll-progress" id="scrollProgress" aria-hidden="true"></div>
@@ -39,9 +39,13 @@
         <span class="theme-active-name" id="activeThemeName">Velvet Crimson</span>
       </div>
 
-      <a class="cta-pill js-magnetic js-download-link" href="https://github.com/astrojustakid/Crankr/releases/latest/download/crankr.apk">
-        <span>Unduh APK</span> <span class="js-version-short">v1.95</span>
-      </a>
+      <div class="topbar-actions">
+        <button type="button" class="top-ghost-btn" data-open-modal="features">Fitur</button>
+        <button type="button" class="top-ghost-btn" data-open-modal="install">Cara Install</button>
+        <a class="cta-pill js-magnetic js-download-link" href="https://github.com/astrojustakid/Crankr/releases/latest/download/crankr.apk">
+          <span>Unduh APK</span> <span class="js-version-short">v1.95</span>
+        </a>
+      </div>
     </div>
   </header>
 
@@ -513,8 +517,8 @@
 
         <div class="outro-nav">
           <a href="#top">Beranda</a>
-          <a href="#fitur">Fitur</a>
-          <a href="#notJustListening">Keunggulan</a>
+          <button type="button" class="outro-link-btn" data-open-modal="features">Semua Fitur</button>
+          <button type="button" class="outro-link-btn" data-open-modal="install">Cara Install &amp; FAQ</button>
           <a href="https://github.com/astrojustakid/Crankr/releases" target="_blank" rel="noopener noreferrer">Semua Rilis</a>
           <a href="https://github.com/astrojustakid/Crankr" target="_blank" rel="noopener noreferrer">GitHub</a>
         </div>
@@ -535,7 +539,145 @@
     </div>
   </footer>
 
+  <!-- MODAL 1: SEMUA FITUR CRANKR -->
+  <div class="crankr-modal" id="modal-features" role="dialog" aria-modal="true" aria-labelledby="modalFeaturesTitle" hidden>
+    <div class="modal-scrim" data-close-modal></div>
+    <div class="modal-sheet">
+      <div class="modal-head">
+        <div>
+          <p class="modal-eyebrow">Ekosistem Crankr 2.0</p>
+          <h2 class="modal-title" id="modalFeaturesTitle">Semua Fitur Crankr</h2>
+        </div>
+        <button type="button" class="modal-close" data-close-modal aria-label="Tutup">&times;</button>
+      </div>
+
+      <div class="modal-body">
+        <div class="feat-bento">
+          <div class="feat-card">
+            <span class="feat-ico" aria-hidden="true">◉</span>
+            <h3>Now Playing Cincin Radial</h3>
+            <p>Cincin progres melingkar, latar blur cover dinamis, dan gestur geser cover dengan haptic untuk pindah lagu.</p>
+          </div>
+          <div class="feat-card">
+            <span class="feat-ico" aria-hidden="true">◈</span>
+            <h3>6 Tema Glassmorphism Live</h3>
+            <p>Velvet Crimson, Aura Liquid, Midnight Jade, Sunset Amber, Solaris Gold, &amp; Kinetic Mono — ganti instan tanpa restart.</p>
+          </div>
+          <div class="feat-card">
+            <span class="feat-ico" aria-hidden="true">⚡</span>
+            <h3>Bandcamp Underground</h3>
+            <p>Cari katalog band indie &amp; label independen langsung dari Bandcamp lengkap dengan tautan resmi Buy-Only.</p>
+          </div>
+          <div class="feat-card">
+            <span class="feat-ico" aria-hidden="true">✦</span>
+            <h3>Tren Underground</h3>
+            <p>Otomatis menemukan lagu lain dari band-band di playlist kamu yang belum sempat kamu dengarkan.</p>
+          </div>
+          <div class="feat-card">
+            <span class="feat-ico" aria-hidden="true">⇄</span>
+            <h3>Impor Playlist Spotify</h3>
+            <p>Tempel tautan playlist Spotify kamu dan pindahkan ratusan lagu ke Crankr dalam hitungan detik.</p>
+          </div>
+          <div class="feat-card">
+            <span class="feat-ico" aria-hidden="true">♫</span>
+            <h3>Lirik Sinkron &amp; Kartu Story</h3>
+            <p>Lirik real-time yang bisa diatur ukuran &amp; perataannya, plus ekspor kartu lirik siap share ke Instagram Story.</p>
+          </div>
+          <div class="feat-card">
+            <span class="feat-ico" aria-hidden="true">≡</span>
+            <h3>Equalizer &amp; Preamp +12 dB</h3>
+            <p>Atur karakter frekuensi audio sesuai headset atau speaker kamu dengan dorongan preamp hingga +12 dB.</p>
+          </div>
+          <div class="feat-card">
+            <span class="feat-ico" aria-hidden="true">↓</span>
+            <h3>Unduhan Offline</h3>
+            <p>Simpan lagu favorit langsung ke memori perangkat untuk diputar kapan saja tanpa koneksi internet.</p>
+          </div>
+          <div class="feat-card">
+            <span class="feat-ico" aria-hidden="true">◎</span>
+            <h3>Ruang Dengar Bersama</h3>
+            <p>Dengarkan lagu yang sama secara sinkron bareng teman dalam satu ruang real-time.</p>
+          </div>
+          <div class="feat-card">
+            <span class="feat-ico" aria-hidden="true">✓</span>
+            <h3>Tanpa Akun &amp; Auto-Update OTA</h3>
+            <p>100% gratis tanpa iklan, tanpa wajib login, tanpa pelacak, dan pembaruan versi otomatis langsung dari aplikasi.</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="modal-foot">
+        <button type="button" class="top-ghost-btn" data-open-modal="install">Lihat Cara Install →</button>
+        <a class="cta-pill js-download-link" href="https://github.com/astrojustakid/Crankr/releases/latest/download/crankr.apk">
+          Unduh Crankr APK (<span class="js-version-short">v1.95</span>)
+        </a>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 2: CARA INSTALL APK & FAQ -->
+  <div class="crankr-modal" id="modal-install" role="dialog" aria-modal="true" aria-labelledby="modalInstallTitle" hidden>
+    <div class="modal-scrim" data-close-modal></div>
+    <div class="modal-sheet modal-sheet-sm">
+      <div class="modal-head">
+        <div>
+          <p class="modal-eyebrow">Panduan Android 8.0+</p>
+          <h2 class="modal-title" id="modalInstallTitle">Cara Install &amp; FAQ</h2>
+        </div>
+        <button type="button" class="modal-close" data-close-modal aria-label="Tutup">&times;</button>
+      </div>
+
+      <div class="modal-body">
+        <ol class="install-steps">
+          <li>
+            <span class="step-num">01</span>
+            <div>
+              <h4>Unduh File crankr.apk</h4>
+              <p>Klik tombol <strong>Unduh APK</strong> untuk mengambil versi rilis resmi terbaru langsung dari GitHub Releases.</p>
+            </div>
+          </li>
+          <li>
+            <span class="step-num">02</span>
+            <div>
+              <h4>Izinkan Sumber Aplikasi</h4>
+              <p>Buka file <code>crankr.apk</code>. Jika Android meminta izin, aktifkan <strong>"Izinkan dari sumber ini"</strong> untuk browser atau File Manager kamu.</p>
+            </div>
+          </li>
+          <li>
+            <span class="step-num">03</span>
+            <div>
+              <h4>Pasang &amp; Langsung Putar</h4>
+              <p>Tekan <strong>Install</strong>, buka Crankr, dan nikmati musik tanpa perlu bikin akun atau langganan.</p>
+            </div>
+          </li>
+        </ol>
+
+        <div class="faq-block">
+          <details open>
+            <summary>Apakah file crankr.apk aman jika muncul peringatan Play Protect?</summary>
+            <p>Aman. Peringatan tersebut normal untuk semua aplikasi Android independen yang tidak didistribusikan lewat Google Play Store. Crankr ditandatangani dengan keystore rilis resmi permanen, tanpa iklan, dan tanpa pelacak.</p>
+          </details>
+          <details>
+            <summary>Bagaimana cara update ke versi terbaru nanti?</summary>
+            <p>Crankr sudah punya <strong>Auto-Update OTA</strong> bawaan. Setiap kali ada versi baru, notifikasi pembaruan akan muncul otomatis di dalam aplikasi — tinggal tekan update tanpa kehilangan playlist.</p>
+          </details>
+          <details>
+            <summary>Apakah playlist saya hilang saat update?</summary>
+            <p>Tidak. Selama kamu meng-install di atas versi sebelumnya (tanpa uninstall), seluruh playlist, lagu disukai, tema, dan riwayat dengar tetap tersimpan aman di HP.</p>
+          </details>
+        </div>
+      </div>
+
+      <div class="modal-foot">
+        <button type="button" class="top-ghost-btn" data-open-modal="features">← Lihat Semua Fitur</button>
+        <a class="cta-pill js-download-link" href="https://github.com/astrojustakid/Crankr/releases/latest/download/crankr.apk">
+          Unduh APK (<span class="js-version-short">v1.95</span>)
+        </a>
+      </div>
+    </div>
+  </div>
+
   <!-- 100% self-contained zero-CDN animation & physics engine -->
-  <script src="app.js?v=7"></script>
+  <script src="app.js?v=8"></script>
 </body>
 </html>

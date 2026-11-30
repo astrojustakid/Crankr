@@ -551,6 +551,47 @@
     if (cl) cl.textContent = "Lihat catatan rilis lengkap di GitHub Releases Crankr.";
   }
 
+  // 8b. Accessible Features & Install Modals (Option 2)
+  function initModals() {
+    let activeModal = null;
+
+    function closeActiveModal() {
+      if (!activeModal) return;
+      const modal = activeModal;
+      activeModal = null;
+      modal.classList.remove("is-open");
+      document.body.style.overflow = "";
+      setTimeout(() => {
+        if (!modal.classList.contains("is-open")) modal.hidden = true;
+      }, 210);
+    }
+
+    function openModal(id) {
+      const next = document.getElementById(`modal-${id}`);
+      if (!next) return;
+      if (activeModal && activeModal !== next) {
+        activeModal.classList.remove("is-open");
+        activeModal.hidden = true;
+      }
+      activeModal = next;
+      next.hidden = false;
+      document.body.style.overflow = "hidden";
+      requestAnimationFrame(() => next.classList.add("is-open"));
+    }
+
+    document.querySelectorAll("[data-open-modal]").forEach((btn) => {
+      btn.addEventListener("click", () => openModal(btn.getAttribute("data-open-modal")));
+    });
+
+    document.querySelectorAll("[data-close-modal]").forEach((el) => {
+      el.addEventListener("click", closeActiveModal);
+    });
+
+    window.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && activeModal) closeActiveModal();
+    });
+  }
+
   function boot() {
     const yearEl = document.getElementById("yearNow");
     if (yearEl) yearEl.textContent = String(new Date().getFullYear());
@@ -563,6 +604,7 @@
     initScrollEngine();
     initPhysicsPills();
     initMagneticButtons();
+    initModals();
     loadLatestRelease();
   }
 
