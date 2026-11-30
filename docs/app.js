@@ -4,6 +4,19 @@
     "../version.json"
   ];
 
+  const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const isFinePointer = window.matchMedia("(pointer: fine) and (hover: hover)").matches;
+
+  // Helper: Blur-bridge image swap (emil-design-eng)
+  function swapScreenWithBlur(imgEl, nextSrc) {
+    if (!imgEl || !nextSrc || imgEl.getAttribute("src") === nextSrc) return;
+    imgEl.classList.add("is-swapping");
+    setTimeout(() => {
+      imgEl.setAttribute("src", nextSrc);
+      requestAnimationFrame(() => imgEl.classList.remove("is-swapping"));
+    }, 150);
+  }
+
   // 1. Live 6-Theme Switcher in Topbar
   const themeDots = document.querySelectorAll("[data-set-theme]");
   const heroScreen = document.getElementById("heroPhoneScreen");
@@ -20,18 +33,13 @@
         d.setAttribute("aria-selected", String(active));
       });
 
-      if (heroScreen && nextScreen && heroScreen.getAttribute("src") !== nextScreen) {
-        heroScreen.style.opacity = "0.25";
-        setTimeout(() => {
-          heroScreen.setAttribute("src", nextScreen);
-          heroScreen.style.opacity = "1";
-        }, 140);
-      }
+      swapScreenWithBlur(heroScreen, nextScreen);
     });
   });
 
-  // 2. Vinyl Section Mode Toggle (Untuk Pendengar vs Untuk Skena & Indie)
+  // 2. Vinyl Section Mode Toggle with blur-bridge copy transition
   const vinylPanel = document.getElementById("vinylPanel");
+  const vinylContent = document.getElementById("vinylContent");
   const vinylHeading = document.getElementById("vinylHeading");
   const vinylText = document.getElementById("vinylText");
   const vinylWatermark = document.getElementById("vinylWatermark");
@@ -64,9 +72,16 @@
 
       vinylPanel?.classList.toggle("is-scene", mode === "scene");
       vinylPanel?.classList.toggle("is-listeners", mode === "listeners");
-      if (vinylHeading) vinylHeading.textContent = data.heading;
-      if (vinylText) vinylText.textContent = data.text;
-      if (vinylWatermark) vinylWatermark.textContent = data.watermark;
+
+      if (vinylContent) {
+        vinylContent.classList.add("is-swapping");
+        setTimeout(() => {
+          if (vinylHeading) vinylHeading.textContent = data.heading;
+          if (vinylText) vinylText.textContent = data.text;
+          if (vinylWatermark) vinylWatermark.textContent = data.watermark;
+          requestAnimationFrame(() => vinylContent.classList.remove("is-swapping"));
+        }, 140);
+      }
     });
   });
 
@@ -87,43 +102,227 @@
         other.querySelector(".s-acc-btn")?.setAttribute("aria-expanded", String(open));
       });
 
-      if (mainPhone && mSrc && mainPhone.getAttribute("src") !== mSrc) {
-        mainPhone.style.opacity = "0.25";
-        setTimeout(() => {
-          mainPhone.setAttribute("src", mSrc);
-          mainPhone.style.opacity = "1";
-        }, 140);
-      }
-      if (subPhone && sSrc && subPhone.getAttribute("src") !== sSrc) {
-        subPhone.style.opacity = "0.25";
-        setTimeout(() => {
-          subPhone.setAttribute("src", sSrc);
-          subPhone.style.opacity = "1";
-        }, 140);
-      }
+      swapScreenWithBlur(mainPhone, mSrc);
+      swapScreenWithBlur(subPhone, sSrc);
     });
   });
 
-  // 4. Scroll Reveal
-  const reveals = document.querySelectorAll(".reveal");
-  if ("IntersectionObserver" in window) {
-    const io = new IntersectionObserver(
-      (entries) => {
-        entries.forEach((entry) => {
-          if (entry.isIntersecting) {
-            entry.target.classList.add("is-visible");
-            io.unobserve(entry.target);
-          }
-        });
-      },
-      { threshold: 0.1 }
-    );
-    reveals.forEach((el) => io.observe(el));
-  } else {
-    reveals.forEach((el) => el.classList.add("is-visible"));
+  // 4. Compositor-only top scroll progress bar
+  const progressBar = document.getElementById("scrollProgress");
+  if (progressBar && !prefersReducedMotion) {
+    let ticking = false;
+    const updateProgress = () => {
+      const maxScroll = document.documentElement.scrollHeight - window.innerHeight;
+      const ratio = maxScroll > 0 ? Math.min(1, Math.max(0, window.scrollY / maxScroll)) : 0;
+      progressBar.style.transform = `scaleX(${ratio})`;
+      ticking = false;
+    };
+    window.addEventListener("scroll", () => {
+      if (!ticking) {
+        ticking = true;
+        requestAnimationFrame(updateProgress);
+      }
+    }, { passive: true });
+    updateProgress();
   }
 
-  // 5. Auto-sync version.json
+  // 5. GSAP + ScrollTrigger Choreography (Desktop & Mobile adaptive, respects reduced motion)
+  function initChoreography() {
+    if (prefersReducedMotion || typeof window.gsap === "undefined") return;
+    const gsap = window.gsap;
+    if (typeof window.ScrollTrigger !== "undefined") {
+      gsap.registerPlugin(window.ScrollTrigger);
+    }
+
+    // 5a. Hero Entrance Timeline (snappy, non-blocking, never scale(0))
+    const heroTl = gsap.timeline({ defaults: { ease: "power3.out" } });
+    heroTl
+      .from(".js-hero-line", {
+        yPercent: 105,
+        opacity: 0,
+        duration: 0.72,
+        stagger: 0.09,
+        clearProps: "transform"
+      })
+      .from("#heroPhone", {
+        y: 44,
+        scale: 0.94,
+        opacity: 0,
+        duration: 0.78,
+        ease: "power4.out",
+        clearProps: "opacity"
+      }, "-=0.45")
+      .from(".js-orbit-card", {
+        scale: 0.9,
+        opacity: 0,
+        y: 28,
+        duration: 0.65,
+        stagger: { each: 0.055, from: "center" },
+        clearProps: "opacity"
+      }, "-=0.52")
+      .from(".js-hero-fade", {
+        y: 18,
+        opacity: 0,
+        duration: 0.55,
+        clearProps: "transform,opacity"
+      }, "-=0.35");
+
+    if (typeof window.ScrollTrigger === "undefined") return;
+
+    // 5b. Section reveals (subtle translateY + opacity, fire once)
+    gsap.utils.toArray(".js-section-reveal").forEach((sec) => {
+      gsap.from(sec, {
+        y: 34,
+        opacity: 0,
+        duration: 0.75,
+        ease: "power3.out",
+        clearProps: "transform,opacity",
+        scrollTrigger: {
+          trigger: sec,
+          start: "top 86%",
+          once: true
+        }
+      });
+    });
+
+    // 5c. Scroll-scrubbed Vinyl Record (rotates faster + rises slightly on scroll)
+    const vinylWrap = document.getElementById("vinylDiscWrap");
+    if (vinylWrap) {
+      gsap.fromTo(vinylWrap,
+        { y: 42, rotate: -35 },
+        {
+          y: -18,
+          rotate: 55,
+          ease: "none",
+          scrollTrigger: {
+            trigger: "#vinylStage",
+            start: "top bottom",
+            end: "bottom top",
+            scrub: 0.9
+          }
+        }
+      );
+    }
+
+    // 5d. Giant Photo-Masked "CRANKR" texture pan + staggered genre pills
+    const giantWord = document.getElementById("giantWord");
+    if (giantWord) {
+      gsap.fromTo(giantWord,
+        { backgroundPosition: "50% 18%" },
+        {
+          backgroundPosition: "50% 78%",
+          ease: "none",
+          scrollTrigger: {
+            trigger: "#giantWordSection",
+            start: "top bottom",
+            end: "bottom top",
+            scrub: 0.8
+          }
+        }
+      );
+    }
+
+    gsap.from("#scatteredPills .s-pill", {
+      y: 26,
+      scale: 0.92,
+      opacity: 0,
+      duration: 0.55,
+      stagger: 0.045,
+      ease: "back.out(1.4)",
+      clearProps: "opacity",
+      scrollTrigger: {
+        trigger: "#scatteredPills",
+        start: "top 88%",
+        once: true
+      }
+    });
+
+    // 5e. Concentric Outro Rings breathing reveal
+    gsap.from("#outroRings span", {
+      scale: 0.86,
+      opacity: 0,
+      duration: 0.85,
+      stagger: 0.09,
+      ease: "power3.out",
+      clearProps: "transform,opacity",
+      scrollTrigger: {
+        trigger: "#outroSection",
+        start: "top 82%",
+        once: true
+      }
+    });
+
+    // 5f. Desktop-only depth parallax (skip heavy parallax on mobile per micro-interactions budget)
+    const mm = gsap.matchMedia();
+    mm.add("(min-width: 961px)", () => {
+      // Hero orbit cards scroll drift
+      gsap.to(".oc-left-far",  { y: -64, ease: "none", scrollTrigger: { trigger: "#heroSection", start: "top top", end: "bottom top", scrub: 0.8 } });
+      gsap.to(".oc-left-near", { y: -32, ease: "none", scrollTrigger: { trigger: "#heroSection", start: "top top", end: "bottom top", scrub: 0.8 } });
+      gsap.to(".oc-right-near",{ y: -36, ease: "none", scrollTrigger: { trigger: "#heroSection", start: "top top", end: "bottom top", scrub: 0.8 } });
+      gsap.to(".oc-right-far", { y: -70, ease: "none", scrollTrigger: { trigger: "#heroSection", start: "top top", end: "bottom top", scrub: 0.8 } });
+
+      // Dual phones opposing vertical parallax in Features section
+      gsap.fromTo("#dpLeft",
+        { y: 28 },
+        { y: -28, ease: "none", scrollTrigger: { trigger: "#fitur", start: "top bottom", end: "bottom top", scrub: 0.9 } }
+      );
+      gsap.fromTo("#dpRight",
+        { y: -12 },
+        { y: 42, ease: "none", scrollTrigger: { trigger: "#fitur", start: "top bottom", end: "bottom top", scrub: 0.9 } }
+      );
+    });
+  }
+
+  // 6. Subtle Damped Mouse Parallax (Hero Orbit Cards + Magnetic CTAs — Desktop fine pointer only)
+  function initPointerPolish() {
+    if (prefersReducedMotion || !isFinePointer) return;
+
+    // 6a. Subtle magnetic pull on primary download pills (max 6px)
+    document.querySelectorAll(".js-magnetic").forEach((el) => {
+      el.addEventListener("pointermove", (e) => {
+        const rect = el.getBoundingClientRect();
+        const relX = (e.clientX - rect.left) / rect.width - 0.5;
+        const relY = (e.clientY - rect.top) / rect.height - 0.5;
+        const dx = relX * 10;
+        const dy = relY * 8;
+        if (el.classList.contains("center-bridge-cta")) {
+          el.style.transform = `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px)) scale(1.05)`;
+        } else {
+          el.style.transform = `translate(${dx}px, ${dy}px) scale(1.02)`;
+        }
+      });
+      el.addEventListener("pointerleave", () => {
+        el.style.transform = "";
+      });
+    });
+
+    // 6b. Smooth spring-like cursor parallax on Hero Orbit Cards
+    const heroStage = document.getElementById("heroOrbitStage");
+    const orbitCards = document.querySelectorAll(".js-orbit-card");
+    if (heroStage && orbitCards.length && typeof window.gsap !== "undefined") {
+      heroStage.addEventListener("pointermove", (e) => {
+        const rect = heroStage.getBoundingClientRect();
+        const nx = (e.clientX - rect.left) / rect.width - 0.5;
+        const ny = (e.clientY - rect.top) / rect.height - 0.5;
+        orbitCards.forEach((card) => {
+          const depth = parseFloat(card.getAttribute("data-depth") || "1");
+          window.gsap.to(card, {
+            x: nx * 18 * depth,
+            duration: 0.65,
+            ease: "power2.out",
+            overwrite: "auto"
+          });
+        });
+      });
+      heroStage.addEventListener("pointerleave", () => {
+        orbitCards.forEach((card) => {
+          window.gsap.to(card, { x: 0, duration: 0.8, ease: "power3.out", overwrite: "auto" });
+        });
+      });
+    }
+  }
+
+  // 7. Auto-sync version.json
   async function loadLatestRelease() {
     for (const url of VERSION_SOURCES) {
       try {
@@ -154,5 +353,10 @@
   const yearEl = document.getElementById("yearNow");
   if (yearEl) yearEl.textContent = String(new Date().getFullYear());
 
-  loadLatestRelease();
+  // Initialize everything once DOM & deferred GSAP are ready
+  window.addEventListener("DOMContentLoaded", () => {
+    initChoreography();
+    initPointerPolish();
+    loadLatestRelease();
+  });
 })();
