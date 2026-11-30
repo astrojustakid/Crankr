@@ -13,19 +13,16 @@
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
-  <!-- Compositor-only scroll progress bar -->
   <div class="scroll-progress" id="scrollProgress" aria-hidden="true"></div>
-  <!-- Subtle analog film grain overlay -->
-  <div class="grain-overlay" aria-hidden="true"></div>
 
-  <!-- TOP BAR -->
+  <!-- TOP BAR (00:00 minimal: brand left, 6 live Crankr themes center, pill CTA right) -->
   <header class="topbar" id="top">
     <div class="topbar-inner">
       <a href="#top" class="brand">
         <span class="brand-circle" aria-hidden="true">
           <svg viewBox="0 0 64 64" width="22" height="22" fill="none">
-            <path d="M47 19A19 19 0 0 0 13.4 29.5" stroke="currentColor" stroke-width="7" stroke-linecap="butt"/>
-            <path d="M13.4 34.5A19 19 0 0 0 47 45" stroke="currentColor" stroke-width="7" stroke-linecap="butt"/>
+            <path d="M47 19A19 19 0 0 0 13.4 29.5" stroke="currentColor" stroke-width="7"/>
+            <path d="M13.4 34.5A19 19 0 0 0 47 45" stroke="currentColor" stroke-width="7"/>
             <path d="M8 32H21L25 23L29 41L33 19L37 43L40.5 27L43 32H56" stroke="#050608" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
           </svg>
         </span>
@@ -33,12 +30,12 @@
       </a>
 
       <div class="topbar-themes" role="tablist" aria-label="Ganti Tema Crankr">
-        <button type="button" class="dot-theme is-active" data-set-theme="crimson" data-screen="assets/screen-home-crimson.jpg" title="Velvet Crimson" style="--c:#E50914" aria-selected="true"></button>
-        <button type="button" class="dot-theme" data-set-theme="aura" data-screen="assets/screen-home-aura.jpg" title="Aura Liquid" style="--c:#38BDF8" aria-selected="false"></button>
-        <button type="button" class="dot-theme" data-set-theme="jade" data-screen="assets/screen-home-jade.jpg" title="Midnight Jade" style="--c:#10E58B" aria-selected="false"></button>
-        <button type="button" class="dot-theme" data-set-theme="amber" data-screen="assets/screen-settings.jpg" title="Sunset Amber" style="--c:#F59E0B" aria-selected="false"></button>
-        <button type="button" class="dot-theme" data-set-theme="gold" data-screen="assets/screen-now-playing.jpg" title="Solaris Gold" style="--c:#EAB308" aria-selected="false"></button>
-        <button type="button" class="dot-theme" data-set-theme="mono" data-screen="assets/screen-lyrics.jpg" title="Kinetic Mono" style="--c:#FAFAFA" aria-selected="false"></button>
+        <button type="button" class="dot-theme is-active" data-set-theme="crimson" data-screen="assets/ss-home-crimson.jpg" title="Velvet Crimson" style="--c:#E50914" aria-selected="true"></button>
+        <button type="button" class="dot-theme" data-set-theme="aura" data-screen="assets/ss-home-aura.jpg" title="Aura Liquid" style="--c:#38BDF8" aria-selected="false"></button>
+        <button type="button" class="dot-theme" data-set-theme="jade" data-screen="assets/ss-home-jade.jpg" title="Midnight Jade" style="--c:#10E58B" aria-selected="false"></button>
+        <button type="button" class="dot-theme" data-set-theme="amber" data-screen="assets/ss-home-amber.jpg" title="Sunset Amber" style="--c:#F59E0B" aria-selected="false"></button>
+        <button type="button" class="dot-theme" data-set-theme="gold" data-screen="assets/ss-home-gold.jpg" title="Solaris Gold" style="--c:#EAB308" aria-selected="false"></button>
+        <button type="button" class="dot-theme" data-set-theme="mono" data-screen="assets/ss-home-mono.jpg" title="Kinetic Mono" style="--c:#FAFAFA" aria-selected="false"></button>
       </div>
 
       <a class="cta-pill js-magnetic js-download-link" href="https://github.com/astrojustakid/Crankr/releases/latest/download/crankr.apk">
@@ -48,7 +45,7 @@
   </header>
 
   <main>
-    <!-- 1. HERO (Massive stacked condensed type + overlapping phone + swirling editorial orbit cards) -->
+    <!-- 1. HERO (00:00–00:01: Massive stacked title + phone + TRUE 3D ORBITING PHOTO CAROUSEL) -->
     <section class="hero" id="heroSection">
       <div class="wrap hero-stack">
         <h1 class="hero-display">
@@ -57,83 +54,65 @@
         </h1>
 
         <div class="hero-orbit-stage" id="heroOrbitStage">
-          <!-- Swirling luminous ribbon aura -->
+          <!-- Dual-tone luminous orbital swirl ribbons -->
           <div class="ribbon-glow ribbon-1" aria-hidden="true"></div>
           <div class="ribbon-glow ribbon-2" aria-hidden="true"></div>
 
-          <!-- Orbiting angled cards left & right (Editorial Photos + Real Crankr Screens) -->
-          <div class="orbit-card oc-left-far js-orbit-card" data-depth="1.35">
-            <img src="assets/art-gig-stage.jpg" alt="Skena Underground Live" loading="eager" />
-            <span class="orbit-badge">UNDERGROUND</span>
-          </div>
-          <div class="orbit-card oc-left-near js-orbit-card" data-depth="0.9">
-            <img src="assets/screen-lyrics.jpg" alt="Lirik Sinkron Crankr" loading="eager" />
-          </div>
-
-          <!-- Centerpiece Crankr Phone overlapping headline -->
+          <!-- Centerpiece Crankr Phone -->
           <div class="hero-phone" id="heroPhone">
-            <img id="heroPhoneScreen" src="assets/screen-home-crimson.jpg" alt="Crankr 2.0 Layar Utama" loading="eager" />
+            <img id="heroPhoneScreen" src="assets/ss-home-crimson.jpg" alt="Crankr 2.0 Layar Utama" loading="eager" />
           </div>
 
-          <div class="orbit-card oc-right-near js-orbit-card" data-depth="0.95">
-            <img src="assets/screen-now-playing.jpg" alt="Now Playing Cincin Radial" loading="eager" />
-          </div>
-          <div class="orbit-card oc-right-far js-orbit-card" data-depth="1.4">
-            <img src="assets/art-headphone-glow.jpg" alt="Pengalaman Dengar Crankr" loading="eager" />
-            <span class="orbit-badge">TANPA IKLAN</span>
+          <!-- 3D Revolving Orbital Ring of Real Music Photographs (passes behind & in front of phone!) -->
+          <div class="orbit-3d-ring" id="orbit3dRing" aria-hidden="true">
+            <div class="orbit-item"><img src="assets/photos/photo-concert-1.jpg" alt="" /></div>
+            <div class="orbit-item"><img src="assets/photos/photo-guitarist.jpg" alt="" /></div>
+            <div class="orbit-item"><img src="assets/photos/photo-headphones.jpg" alt="" /></div>
+            <div class="orbit-item"><img src="assets/photos/photo-crowd.jpg" alt="" /></div>
+            <div class="orbit-item"><img src="assets/photos/photo-stage-red.jpg" alt="" /></div>
+            <div class="orbit-item"><img src="assets/photos/photo-dj-live.jpg" alt="" /></div>
           </div>
         </div>
-
-        <p class="hero-caption js-hero-fade">
-          Bayangkan satu pemutar musik Android di mana rilisan Bandcamp underground, playlist Spotify, lirik sinkron, dan 6 tema glassmorphism hidup dalam satu tempat — <strong>100% gratis, tanpa iklan, tanpa wajib akun.</strong>
-        </p>
       </div>
     </section>
 
-    <!-- 2. ORBITING DISCOVERY STRIP + STICKER -->
-    <section class="discovery-section js-section-reveal">
-      <div class="marquee-track" aria-hidden="true">
-        <div class="marquee-row">
-          <div class="tile"><img src="assets/art-gig-stage.jpg" alt="" loading="lazy" /></div>
-          <div class="tile"><img src="assets/screen-now-playing.jpg" alt="" loading="lazy" /></div>
-          <div class="tile"><img src="assets/art-headphone-glow.jpg" alt="" loading="lazy" /></div>
-          <div class="tile"><img src="assets/screen-home-aura.jpg" alt="" loading="lazy" /></div>
-          <div class="tile tile-accent">
-            <svg viewBox="0 0 64 64" width="38" height="38" fill="none">
-              <path d="M47 19A19 19 0 0 0 13.4 29.5" stroke="currentColor" stroke-width="7"/>
-              <path d="M13.4 34.5A19 19 0 0 0 47 45" stroke="currentColor" stroke-width="7"/>
-              <path d="M8 32H21L25 23L29 41L33 19L37 43L40.5 27L43 32H56" stroke="#050608" stroke-width="3.2" stroke-linecap="round"/>
-            </svg>
-          </div>
-          <div class="tile"><img src="assets/screen-lyrics.jpg" alt="" loading="lazy" /></div>
-          <div class="tile"><img src="assets/art-wordmark-texture.jpg" alt="" loading="lazy" /></div>
-          <div class="tile"><img src="assets/screen-home-crimson.jpg" alt="" loading="lazy" /></div>
-          <div class="tile"><img src="assets/screen-settings.jpg" alt="" loading="lazy" /></div>
-          <div class="tile"><img src="assets/screen-home-jade.jpg" alt="" loading="lazy" /></div>
-          <!-- Duplicate seamlessly for infinite loop -->
-          <div class="tile"><img src="assets/art-gig-stage.jpg" alt="" loading="lazy" /></div>
-          <div class="tile"><img src="assets/screen-now-playing.jpg" alt="" loading="lazy" /></div>
-          <div class="tile"><img src="assets/art-headphone-glow.jpg" alt="" loading="lazy" /></div>
-          <div class="tile"><img src="assets/screen-home-aura.jpg" alt="" loading="lazy" /></div>
-          <div class="tile tile-accent">
-            <svg viewBox="0 0 64 64" width="38" height="38" fill="none">
-              <path d="M47 19A19 19 0 0 0 13.4 29.5" stroke="currentColor" stroke-width="7"/>
-              <path d="M13.4 34.5A19 19 0 0 0 47 45" stroke="currentColor" stroke-width="7"/>
-              <path d="M8 32H21L25 23L29 41L33 19L37 43L40.5 27L43 32H56" stroke="#050608" stroke-width="3.2" stroke-linecap="round"/>
-            </svg>
-          </div>
-          <div class="tile"><img src="assets/screen-lyrics.jpg" alt="" loading="lazy" /></div>
-          <div class="tile"><img src="assets/art-wordmark-texture.jpg" alt="" loading="lazy" /></div>
-          <div class="tile"><img src="assets/screen-home-crimson.jpg" alt="" loading="lazy" /></div>
-          <div class="tile"><img src="assets/screen-settings.jpg" alt="" loading="lazy" /></div>
-          <div class="tile"><img src="assets/screen-home-jade.jpg" alt="" loading="lazy" /></div>
+    <!-- 2. VERTICAL CONNECTOR + WAVY SINE-CURVE ICON STRIP + TILTED STICKER (00:02–00:05) -->
+    <section class="discovery-section" id="discoverySection">
+      <div class="wrap discovery-lead">
+        <p class="lead-caption">
+          Bayangkan satu pemutar musik Android di mana rilisan Bandcamp underground, playlist Spotify, lirik sinkron, dan 6 tema glassmorphism hidup dalam satu tempat — <strong>100% gratis, tanpa iklan.</strong>
+        </p>
+        <div class="vertical-drop-line" aria-hidden="true"></div>
+      </div>
+
+      <!-- True Wavy Arc Icon Strip with Center Brand Emblem -->
+      <div class="wavy-arc-strip" id="wavyArcStrip" aria-hidden="true">
+        <div class="wave-tile is-round" style="--wy: 22px"><img src="assets/photos/photo-crowd.jpg" alt="" loading="lazy" /></div>
+        <div class="wave-tile" style="--wy: -24px"><img src="assets/photos/photo-guitarist.jpg" alt="" loading="lazy" /></div>
+        <div class="wave-tile is-round" style="--wy: 14px"><img src="assets/photos/photo-singer.jpg" alt="" loading="lazy" /></div>
+        <div class="wave-tile" style="--wy: -18px"><img src="assets/ss-now-playing.jpg" alt="" loading="lazy" /></div>
+        <div class="wave-tile is-round" style="--wy: 24px"><img src="assets/photos/photo-headphones.jpg" alt="" loading="lazy" /></div>
+
+        <!-- Centerpiece Crankr Emblem -->
+        <div class="wave-tile wave-tile-center" style="--wy: 32px">
+          <svg viewBox="0 0 64 64" width="42" height="42" fill="none">
+            <path d="M47 19A19 19 0 0 0 13.4 29.5" stroke="currentColor" stroke-width="7"/>
+            <path d="M13.4 34.5A19 19 0 0 0 47 45" stroke="currentColor" stroke-width="7"/>
+            <path d="M8 32H21L25 23L29 41L33 19L37 43L40.5 27L43 32H56" stroke="#050608" stroke-width="3.2" stroke-linecap="round"/>
+          </svg>
         </div>
+
+        <div class="wave-tile is-round" style="--wy: 20px"><img src="assets/photos/photo-concert-1.jpg" alt="" loading="lazy" /></div>
+        <div class="wave-tile" style="--wy: -20px"><img src="assets/ss-search-genres.jpg" alt="" loading="lazy" /></div>
+        <div class="wave-tile is-round" style="--wy: 16px"><img src="assets/photos/photo-stage-red.jpg" alt="" loading="lazy" /></div>
+        <div class="wave-tile" style="--wy: -24px"><img src="assets/photos/photo-vinyl-real.jpg" alt="" loading="lazy" /></div>
+        <div class="wave-tile is-round" style="--wy: 22px"><img src="assets/photos/photo-guitar-neon.jpg" alt="" loading="lazy" /></div>
       </div>
 
       <div class="wrap discovery-copy">
         <h2 class="display-xl">Masa depan<br />penemuan musik</h2>
         <p class="body-center">
-          Dengan nilai keaslian, kebebasan, dan tanpa algoritma iklan yang memaksa, Crankr mengangkat rilisan indie dan band favoritmu langsung ke genggaman — dengan antarmuka yang terasa cepat dan personal.
+          Dengan nilai keaslian, kebebasan, dan tanpa algoritma iklan yang memaksa, Crankr mengangkat rilisan indie dan band favoritmu langsung ke genggaman — cepat, ringan, dan sepenuhnya milikmu.
         </p>
         <div class="tilted-sticker" id="tiltedSticker">
           Bersama Crankr, setiap lagu dan skena punya ruang yang adil untuk didengar.
@@ -141,41 +120,99 @@
       </div>
     </section>
 
-    <!-- 3. FULL-BLEED COLOR-BLOCKED PHOTOREALISTIC VINYL PANEL -->
-    <section class="vinyl-section js-section-reveal" id="vinylStage">
-      <div class="vinyl-panel is-listeners" id="vinylPanel">
-        <div class="vinyl-bg-photo" aria-hidden="true"></div>
+    <!-- 3 & 4. SHATTERING TRANSITION (00:06–00:07) → PINNED HORIZONTAL-WIPE VINYL PANEL (00:08–00:11) -->
+    <section class="shatter-vinyl-stage" id="shatterVinylStage">
+      <div class="shatter-vinyl-pin" id="shatterVinylPin">
 
-        <div class="vinyl-tabs" role="tablist">
-          <button type="button" class="vinyl-tab is-active" data-vinyl-mode="listeners" role="tab" aria-selected="true">Untuk Pendengar</button>
-          <button type="button" class="vinyl-tab" data-vinyl-mode="scene" role="tab" aria-selected="false">Untuk Skena &amp; Indie</button>
-        </div>
-
-        <div class="vinyl-content" id="vinylContent">
-          <h2 class="vinyl-heading" id="vinylHeading">Untuk Pendengar</h2>
-          <p class="vinyl-text" id="vinylText">
-            Aplikasi musik biasa penuh batasan, iklan, dan tema yang membosankan. Crankr memberimu Now Playing cincin radial, 6 tema glassmorphism instan, lirik sinkron real-time, dan unduhan offline — 100% gratis.
+        <!-- BASE LAYER: VINYL PANEL 1 — UNTUK PENDENGAR (Vibrant --accent) -->
+        <div class="vinyl-layer vinyl-layer-1">
+          <div class="vinyl-top-toggle">
+            <button type="button" class="v-pill is-active" data-jump-vinyl="0">Untuk Pendengar</button>
+            <button type="button" class="v-pill" data-jump-vinyl="1">Untuk Skena &amp; Indie</button>
+          </div>
+          <div class="vinyl-header-row">
+            <h2 class="vinyl-heading">Untuk Pendengar</h2>
+            <span class="vinyl-float-icon" aria-hidden="true">
+              <!-- Crisp vector Headphones badge -->
+              <svg viewBox="0 0 64 64" width="54" height="54" fill="none">
+                <circle cx="32" cy="32" r="30" fill="#0A0B0E"/>
+                <path d="M18 35v-3a14 14 0 0 1 28 0v3" stroke="#ffffff" stroke-width="4.2" stroke-linecap="round"/>
+                <rect x="13" y="33" width="9" height="16" rx="4.5" fill="var(--accent-2)"/>
+                <rect x="42" y="33" width="9" height="16" rx="4.5" fill="var(--accent-2)"/>
+              </svg>
+            </span>
+          </div>
+          <p class="vinyl-text">
+            Aplikasi musik biasa penuh batasan, iklan, dan tampilan yang kaku. Crankr memberimu Now Playing cincin radial, 6 tema glassmorphism instan, lirik sinkron real-time, dan unduhan offline — 100% gratis.
           </p>
-        </div>
-
-        <div class="vinyl-watermark" id="vinylWatermark" aria-hidden="true">Listeners</div>
-
-        <!-- Photorealistic Spinning Vinyl Record peeking from bottom -->
-        <div class="vinyl-disc-wrap" id="vinylDiscWrap" aria-hidden="true">
-          <div class="vinyl-disc-spin">
-            <img src="assets/vinyl-record.png" alt="" class="vinyl-img" loading="lazy" />
+          <div class="vinyl-watermark" aria-hidden="true">Listeners</div>
+          <div class="vinyl-disc-shell" aria-hidden="true">
+            <div class="vinyl-disc-realistic">
+              <div class="vinyl-sheen"></div>
+              <div class="vinyl-label-ring label-1">
+                <span>CRANKR</span>
+                <small>SIDE A</small>
+              </div>
+            </div>
           </div>
         </div>
+
+        <!-- OVERLAY LAYER: VINYL PANEL 2 — UNTUK SKENA & INDIE (Wipes in horizontally right-to-left!) -->
+        <div class="vinyl-layer vinyl-layer-2" id="vinylWipeLayer">
+          <div class="vinyl-top-toggle">
+            <button type="button" class="v-pill" data-jump-vinyl="0">Untuk Pendengar</button>
+            <button type="button" class="v-pill is-active" data-jump-vinyl="1">Untuk Skena &amp; Indie</button>
+          </div>
+          <div class="vinyl-header-row">
+            <h2 class="vinyl-heading">Untuk Skena &amp; Indie</h2>
+            <span class="vinyl-float-icon" aria-hidden="true">
+              <!-- Crisp vector Vintage Studio Mic badge -->
+              <svg viewBox="0 0 64 64" width="54" height="54" fill="none">
+                <circle cx="32" cy="32" r="30" fill="#0A0B0E"/>
+                <rect x="24" y="14" width="16" height="23" rx="8" fill="#ffffff"/>
+                <path d="M24 22h16M24 27h16" stroke="#0A0B0E" stroke-width="2.2"/>
+                <path d="M18 31a14 14 0 0 0 28 0" stroke="var(--accent)" stroke-width="3.6" stroke-linecap="round"/>
+                <path d="M32 45v7M25 52h14" stroke="#ffffff" stroke-width="3.4" stroke-linecap="round"/>
+              </svg>
+            </span>
+          </div>
+          <p class="vinyl-text">
+            Platform arus utama sering mengubur band independen. Crankr menghadirkan pencarian katalog Bandcamp underground, tautan Buy-Only langsung ke halaman resmi musisi, dan Tren Underground untuk menggali karya skena favoritmu.
+          </p>
+          <div class="vinyl-watermark" aria-hidden="true">Artists</div>
+          <div class="vinyl-disc-shell" aria-hidden="true">
+            <div class="vinyl-disc-realistic">
+              <div class="vinyl-sheen"></div>
+              <div class="vinyl-label-ring label-2">
+                <span>CRANKR</span>
+                <small>SIDE B</small>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- SHATTER CURTAIN ON TOP (00:06–00:07: 4-line giant headline splits into angled slabs!) -->
+        <div class="shatter-curtain" id="shatterCurtain" aria-hidden="true">
+          <div class="shatter-slab slab-top" id="slabTop">
+            <div class="shatter-word">MENDOBRAK</div>
+            <div class="shatter-word is-masked">BATASAN</div>
+          </div>
+          <div class="shatter-slab slab-bottom" id="slabBottom">
+            <div class="shatter-word is-masked">STREAMING</div>
+            <div class="shatter-word">BIASA</div>
+          </div>
+        </div>
+
       </div>
     </section>
 
-    <!-- 4. DUAL PHONE + SOLID-ACCENT ACCORDION -->
-    <section class="accordion-section js-section-reveal" id="fitur">
+    <!-- 5. DUAL PHONE + SOLID-ACCENT ACCORDION (00:12–00:16: Connect. > Create. Transform.) -->
+    <section class="accordion-section" id="fitur">
       <div class="wrap">
         <div class="connect-header">
           <h2 class="display-xl align-left">
             Putar.<br />
-            <span class="arrow-accent">›</span> Temukan.<br />
+            <span class="arrow-accent" id="connectArrow">›</span> Temukan.<br />
             Rasakan.
           </h2>
         </div>
@@ -183,16 +220,26 @@
         <div class="dual-acc-layout">
           <div class="dual-phone-stage" id="dualPhoneStage">
             <div class="dp-phone dp-left" id="dpLeft">
-              <img id="featurePhoneMain" src="assets/screen-now-playing.jpg" alt="Crankr Now Playing" loading="lazy" />
+              <img id="featurePhoneMain" src="assets/ss-search-genres.jpg" alt="Crankr Jelajah Genre" loading="lazy" />
             </div>
             <div class="dp-phone dp-right" id="dpRight">
-              <img id="featurePhoneSub" src="assets/screen-home-aura.jpg" alt="Crankr Home" loading="lazy" />
+              <img id="featurePhoneSub" src="assets/ss-now-playing.jpg" alt="Crankr Now Playing" loading="lazy" />
             </div>
           </div>
 
           <div class="solid-accordion" id="solidAccordion">
-            <article class="s-acc is-open" data-main="assets/screen-now-playing.jpg" data-sub="assets/screen-home-crimson.jpg">
+            <article class="s-acc is-open" data-main="assets/ss-search-genres.jpg" data-sub="assets/ss-now-playing.jpg">
               <button type="button" class="s-acc-btn" aria-expanded="true">
+                <span>Jelajah Genre &amp; Tren Underground</span>
+                <span class="s-acc-plus" aria-hidden="true"></span>
+              </button>
+              <div class="s-acc-panel">
+                <p>Dari Mid-90s Punk, Pop Punk Revival, Distortion &amp; Fuzz, hingga Melodic Hardcore. Fitur Tren Underground otomatis menggali lagu dari band di playlist-mu yang belum sempat kamu dengarkan.</p>
+              </div>
+            </article>
+
+            <article class="s-acc" data-main="assets/ss-now-playing.jpg" data-sub="assets/ss-lyrics.jpg">
+              <button type="button" class="s-acc-btn" aria-expanded="false">
                 <span>Now Playing Cincin Radial</span>
                 <span class="s-acc-plus" aria-hidden="true"></span>
               </button>
@@ -201,43 +248,33 @@
               </div>
             </article>
 
-            <article class="s-acc" data-main="assets/screen-home-aura.jpg" data-sub="assets/screen-home-jade.jpg">
-              <button type="button" class="s-acc-btn" aria-expanded="false">
-                <span>Tren Underground &amp; Impor Spotify</span>
-                <span class="s-acc-plus" aria-hidden="true"></span>
-              </button>
-              <div class="s-acc-panel">
-                <p>Impor ratusan lagu dari tautan playlist Spotify dalam hitungan detik. Fitur Tren Underground otomatis mencari lagu lain dari band di playlist-mu yang belum sempat kamu tambahkan.</p>
-              </div>
-            </article>
-
-            <article class="s-acc" data-main="assets/screen-lyrics.jpg" data-sub="assets/screen-now-playing.jpg">
+            <article class="s-acc" data-main="assets/ss-lyrics.jpg" data-sub="assets/ss-now-playing.jpg">
               <button type="button" class="s-acc-btn" aria-expanded="false">
                 <span>Lirik Sinkron &amp; Kartu Story</span>
                 <span class="s-acc-plus" aria-hidden="true"></span>
               </button>
               <div class="s-acc-panel">
-                <p>Lirik berjalan sinkron real-time dengan opsi perataan &amp; ukuran huruf yang fleksibel. Bagikan potongan lirik menjadi kartu visual estetik langsung ke Instagram Story.</p>
+                <p>Lirik berjalan sinkron real-time dengan opsi perataan &amp; ukuran huruf fleksibel. Bagikan potongan lirik favoritmu menjadi kartu visual estetik langsung ke Instagram Story.</p>
               </div>
             </article>
 
-            <article class="s-acc" data-main="assets/screen-settings.jpg" data-sub="assets/screen-home-crimson.jpg">
+            <article class="s-acc" data-main="assets/ss-settings.jpg" data-sub="assets/ss-home-jade.jpg">
               <button type="button" class="s-acc-btn" aria-expanded="false">
                 <span>6 Tema Glassmorphism &amp; Equalizer</span>
                 <span class="s-acc-plus" aria-hidden="true"></span>
               </button>
               <div class="s-acc-panel">
-                <p>Ubah warna seluruh aplikasi secara langsung tanpa restart — Aura Liquid, Velvet Crimson, Midnight Jade, Sunset Amber, Solaris Gold, hingga Kinetic Mono. Lengkap dengan Equalizer &amp; Preamp +12 dB.</p>
+                <p>Ubah karakter warna seluruh aplikasi secara langsung tanpa restart — Aura Liquid, Velvet Crimson, Midnight Jade, Sunset Amber, Solaris Gold, hingga Kinetic Mono. Lengkap dengan Equalizer &amp; Preamp +12 dB.</p>
               </div>
             </article>
 
-            <article class="s-acc" data-main="assets/screen-home-jade.jpg" data-sub="assets/screen-settings.jpg">
+            <article class="s-acc" data-main="assets/ss-search-bandcamp.jpg" data-sub="assets/ss-artist-profile.jpg">
               <button type="button" class="s-acc-btn" aria-expanded="false">
-                <span>Bandcamp Underground &amp; Dengar Bersama</span>
+                <span>Bandcamp Underground &amp; Impor Spotify</span>
                 <span class="s-acc-plus" aria-hidden="true"></span>
               </button>
               <div class="s-acc-panel">
-                <p>Telusuri katalog band indie &amp; label underground langsung dari Bandcamp lengkap dengan dukungan Buy-Only resmi ke halaman musisi, serta ruang Dengar Bersama real-time bareng teman.</p>
+                <p>Cari artis resmi YouTube Music sekaligus katalog Bandcamp dalam satu layar, lengkap dengan dukungan rilis Buy-Only resmi ke halaman musisi dan impor playlist Spotify dalam hitungan detik.</p>
               </div>
             </article>
           </div>
@@ -245,37 +282,185 @@
       </div>
     </section>
 
-    <!-- 5. GIANT PHOTO-MASKED "CRANKR" TYPOGRAPHY + INTERACTIVE SCATTERED PILLS -->
-    <section class="giant-word-section js-section-reveal" id="giantWordSection">
-      <div class="wrap giant-word-inner">
-        <p class="eyebrow-mini">Kendalikan Penuh Cara Kamu Mendengar</p>
-        <div class="giant-masked-word" id="giantWord" aria-label="CRANKR">CRANKR</div>
-        <div class="scattered-pills" id="scatteredPills" aria-label="Genre dan Fitur">
-          <span class="s-pill" data-depth="0.8" style="--r:-8deg">POP PUNK</span>
-          <span class="s-pill s-pill-accent" data-depth="1.2" style="--r:5deg">BANDCAMP</span>
-          <span class="s-pill" data-depth="0.9" style="--r:-4deg">INDIE ROCK</span>
-          <span class="s-pill" data-depth="1.3" style="--r:9deg">HARDCORE</span>
-          <span class="s-pill s-pill-accent" data-depth="1.0" style="--r:-6deg">TANPA IKLAN</span>
-          <span class="s-pill" data-depth="1.15" style="--r:4deg">OFFLINE</span>
-          <span class="s-pill" data-depth="0.85" style="--r:-7deg">LIRIK SINKRON</span>
-          <span class="s-pill" data-depth="1.25" style="--r:6deg">6 TEMA LIVE</span>
+    <!-- 6. "UNITE THE VIBE" FLOATING 360° PHOTO COLLAGE (00:17–00:21) -->
+    <section class="vibe-collage-section" id="vibeCollage">
+      <div class="vibe-stage">
+        <!-- Floating perimeter real photos + crisp graphic stickers -->
+        <figure class="v-card vc-top" data-speed="-36">
+          <img src="assets/photos/photo-headphones.jpg" alt="Pendengar Crankr" loading="lazy" />
+          <span class="v-sticker vs-mic" aria-hidden="true">🎙</span>
+        </figure>
+
+        <figure class="v-card vc-left-top" data-speed="-24">
+          <img src="assets/photos/photo-guitarist.jpg" alt="Gitaris Live" loading="lazy" />
+          <span class="v-plus-badge" aria-hidden="true">+</span>
+        </figure>
+
+        <figure class="v-card vc-right-top" data-speed="-42">
+          <img src="assets/photos/photo-concert-1.jpg" alt="Konser Live" loading="lazy" />
+          <span class="v-cassette-sticker" aria-hidden="true">
+            <svg viewBox="0 0 80 52" width="66" height="44" fill="none">
+              <rect x="2" y="2" width="76" height="48" rx="7" fill="#181A22" stroke="#ffffff" stroke-width="2.5"/>
+              <rect x="10" y="9" width="60" height="20" rx="3" fill="var(--accent)"/>
+              <circle cx="26" cy="19" r="5" fill="#050608"/><circle cx="54" cy="19" r="5" fill="#050608"/>
+              <rect x="34" y="16" width="12" height="6" rx="1.5" fill="#050608"/>
+              <path d="M18 48l6-10h32l6 10" stroke="#ffffff" stroke-width="2" fill="#0E1016"/>
+            </svg>
+          </span>
+        </figure>
+
+        <figure class="v-card vc-left-bot" data-speed="30">
+          <img src="assets/photos/photo-crowd.jpg" alt="Penonton Skena" loading="lazy" />
+          <span class="v-sparkle" aria-hidden="true">✦</span>
+        </figure>
+
+        <figure class="v-card vc-right-bot" data-speed="26">
+          <img src="assets/photos/photo-stage-red.jpg" alt="Panggung Underground" loading="lazy" />
+          <span class="v-mini-pill">BANDCAMP</span>
+        </figure>
+
+        <!-- Centered Editorial Copy -->
+        <div class="vibe-center-copy">
+          <h2 class="vibe-title">
+            <span class="dim">Satukan</span>
+            <span class="bright">Vibe-mu</span>
+          </h2>
+          <p class="vibe-lead">
+            Tentang koneksi musik yang jujur, perjalanan skena, dan ekspresi tanpa batas — dirancang untuk pendengar maupun musisi independen.
+          </p>
+          <p class="vibe-sub">
+            Dari pencarian lintas platform YouTube Music &amp; Bandcamp hingga ruang Dengar Bersama real-time bareng teman, Crankr merawat kembali serunya menemukan musik baru.
+          </p>
         </div>
       </div>
     </section>
 
-    <!-- 6. HIGH-CONTRAST SPLIT CARDS + MAGNETIC CENTER PILL CTA -->
-    <section class="split-section js-section-reveal" id="pasang">
+    <!-- 7. "NOT JUST LISTENING" FULL-WIDTH PHOTO-EXPAND ACCORDION (00:22–00:25) -->
+    <section class="njl-section" id="notJustListening">
+      <div class="wrap">
+        <h2 class="njl-heading">
+          <span class="njl-accent">Bukan Sekadar</span>
+          <span class="njl-white">Mendengar</span>
+        </h2>
+
+        <div class="njl-list" id="njlList">
+          <article class="njl-item is-open">
+            <button type="button" class="njl-head" aria-expanded="true">
+              <span class="njl-title">Kebebasan Tanpa Iklan &amp; Tanpa Akun</span>
+              <span class="njl-toggle" aria-hidden="true"></span>
+            </button>
+            <div class="njl-body">
+              <div class="njl-body-inner">
+                <div class="njl-trio">
+                  <img src="assets/photos/photo-concert-1.jpg" alt="" class="trio-a" loading="lazy" />
+                  <img src="assets/ss-home-crimson.jpg" alt="" class="trio-b" loading="lazy" />
+                  <img src="assets/photos/photo-guitarist.jpg" alt="" class="trio-c" loading="lazy" />
+                </div>
+                <p class="njl-desc">
+                  Buka aplikasi langsung putar lagu tanpa pop-up berlangganan atau wajib login. Semua playlist, lagu disukai, dan riwayat tersimpan lokal 100% privat di HP kamu.
+                </p>
+              </div>
+            </div>
+          </article>
+
+          <article class="njl-item">
+            <button type="button" class="njl-head" aria-expanded="false">
+              <span class="njl-title">Pengalaman Audio &amp; Visual Personal</span>
+              <span class="njl-toggle" aria-hidden="true"></span>
+            </button>
+            <div class="njl-body">
+              <div class="njl-body-inner">
+                <div class="njl-trio">
+                  <img src="assets/ss-home-aura.jpg" alt="" class="trio-a" loading="lazy" />
+                  <img src="assets/ss-settings.jpg" alt="" class="trio-b" loading="lazy" />
+                  <img src="assets/ss-home-jade.jpg" alt="" class="trio-c" loading="lazy" />
+                </div>
+                <p class="njl-desc">
+                  Sesuaikan 6 tema glassmorphism, latar blur cover dinamis, gaya lirik sinkron, hingga Equalizer multiband dengan Preamp +12 dB untuk dentuman maksimal.
+                </p>
+              </div>
+            </div>
+          </article>
+
+          <article class="njl-item">
+            <button type="button" class="njl-head" aria-expanded="false">
+              <span class="njl-title">Dukungan Nyata untuk Band Indie &amp; Underground</span>
+              <span class="njl-toggle" aria-hidden="true"></span>
+            </button>
+            <div class="njl-body">
+              <div class="njl-body-inner">
+                <div class="njl-trio">
+                  <img src="assets/photos/photo-crowd.jpg" alt="" class="trio-a" loading="lazy" />
+                  <img src="assets/ss-artist-profile.jpg" alt="" class="trio-b" loading="lazy" />
+                  <img src="assets/ss-search-bandcamp.jpg" alt="" class="trio-c" loading="lazy" />
+                </div>
+                <p class="njl-desc">
+                  Akses diskografi band lokal &amp; label independen langsung dari Bandcamp, lengkap dengan tombol dukungan resmi untuk rilisan Buy-Only agar musisi tetap dihargai.
+                </p>
+              </div>
+            </div>
+          </article>
+
+          <article class="njl-item">
+            <button type="button" class="njl-head" aria-expanded="false">
+              <span class="njl-title">Masa Depan Musik di Genggamanmu</span>
+              <span class="njl-toggle" aria-hidden="true"></span>
+            </button>
+            <div class="njl-body">
+              <div class="njl-body-inner">
+                <div class="njl-trio">
+                  <img src="assets/photos/photo-singer.jpg" alt="" class="trio-a" loading="lazy" />
+                  <img src="assets/ss-now-playing.jpg" alt="" class="trio-b" loading="lazy" />
+                  <img src="assets/photos/photo-vinyl-real.jpg" alt="" class="trio-c" loading="lazy" />
+                </div>
+                <p class="njl-desc">
+                  Dibangun dengan Android Jetpack Compose native yang ringan, terus diperbarui lewat OTA Auto-Update langsung di dalam aplikasi setiap ada fitur baru.
+                </p>
+              </div>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- 8. GIANT PHOTO-MASKED "CRANKR" + REAL MATTER.JS PHYSICS FALLING PILLS (00:26–00:28) -->
+    <section class="physics-word-section" id="physicsSection">
+      <div class="physics-stage" id="physicsStage">
+        <p class="eyebrow-mini">Kendalikan Penuh Cara Kamu Mendengar</p>
+        <div class="giant-masked-word" id="giantWord" aria-label="CRANKR">CRANKR</div>
+        <p class="physics-hint">Seret atau lempar tag di bawah dengan kursor</p>
+
+        <!-- Physics pills layer (driven by Matter.js gravity & collisions!) -->
+        <div class="physics-layer" id="physicsLayer" aria-label="Genre dan Fitur Crankr">
+          <div class="p-pill" data-w="132" data-h="48">POP PUNK</div>
+          <div class="p-pill is-accent" data-w="138" data-h="48">BANDCAMP</div>
+          <div class="p-pill" data-w="134" data-h="48">HARDCORE</div>
+          <div class="p-pill" data-w="122" data-h="48">INDIE</div>
+          <div class="p-pill is-accent-2" data-w="144" data-h="48">TANPA IKLAN</div>
+          <div class="p-pill" data-w="120" data-h="48">OFFLINE</div>
+          <div class="p-pill" data-w="154" data-h="48">LIRIK SINKRON</div>
+          <div class="p-pill is-accent" data-w="134" data-h="48">6 TEMA LIVE</div>
+          <div class="p-pill" data-w="138" data-h="48">EQUALIZER</div>
+          <div class="p-pill is-accent-2" data-w="114" data-h="48">ROCK</div>
+          <div class="p-pill is-icon-pill" data-w="72" data-h="54" aria-label="Kaset">📼</div>
+          <div class="p-pill is-icon-pill" data-w="72" data-h="54" aria-label="Headphone">🎧</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 9. TWO-TONE SPLIT CARDS + CUTOUT CENTER CTA (00:29–00:31) -->
+    <section class="split-section" id="pasang">
       <div class="wrap">
         <p class="eyebrow-mini center">100% Lokal di HP • Tanpa Wajib Login • Auto-Update OTA</p>
 
         <div class="bold-split-grid">
           <div class="bold-card bold-card-left">
             <div>
-              <h3>Bebas Iklan<br />&amp; Tanpa Akun</h3>
-              <p class="bold-sub">Install APK, izinkan sumber, langsung putar. Semua playlist &amp; statistik aman di perangkatmu.</p>
+              <h3>Untuk Skena<br />&amp; Musisi</h3>
+              <p class="bold-sub">Katalog Bandcamp underground, profil artis lengkap, dan tautan Buy-Only resmi langsung ke musisi.</p>
             </div>
             <div class="bold-phone">
-              <img src="assets/screen-home-aura.jpg" alt="Crankr Tanpa Akun" loading="lazy" />
+              <img src="assets/ss-artist-profile.jpg" alt="Crankr Profil Artis Private Brown" loading="lazy" />
             </div>
           </div>
 
@@ -285,19 +470,25 @@
 
           <div class="bold-card bold-card-right">
             <div>
-              <h3>Rilis Terbaru<br /><span class="js-version-chip-inline">v1.95</span></h3>
-              <pre class="mini-changelog" id="liveChangelog">Memuat catatan rilis terbaru...</pre>
+              <h3>Untuk<br />Pendengar <span class="ver-badge-inline js-version-chip-inline">v1.95</span></h3>
+              <p class="bold-sub">Install APK, izinkan sumber, langsung putar. 6 tema glassmorphism, lirik sinkron, dan unduhan offline gratis.</p>
             </div>
             <div class="bold-phone">
-              <img src="assets/screen-now-playing.jpg" alt="Crankr Now Playing" loading="lazy" />
+              <img id="splitRightPhone" src="assets/ss-home-crimson.jpg" alt="Crankr Layar Utama" loading="lazy" />
             </div>
           </div>
         </div>
+
+        <!-- Compact live changelog drawer synced from version.json -->
+        <details class="changelog-bar">
+          <summary>Lihat Catatan Rilis Terbaru (<span class="js-version-short">v1.95</span>)</summary>
+          <pre class="mini-changelog" id="liveChangelog">Memuat catatan rilis terbaru...</pre>
+        </details>
       </div>
     </section>
 
-    <!-- 7. CONCENTRIC RINGS OUTRO -->
-    <section class="outro-rings js-section-reveal" id="outroSection">
+    <!-- 10. CONCENTRIC RINGS OUTRO + BOTTOM ORBIT PEEK (00:32–00:35) -->
+    <section class="outro-rings" id="outroSection">
       <div class="rings-bg" id="outroRings" aria-hidden="true">
         <span></span><span></span><span></span><span></span>
       </div>
@@ -319,9 +510,16 @@
         <div class="outro-nav">
           <a href="#top">Beranda</a>
           <a href="#fitur">Fitur</a>
+          <a href="#notJustListening">Keunggulan</a>
           <a href="https://github.com/astrojustakid/Crankr/releases" target="_blank" rel="noopener noreferrer">Semua Rilis</a>
           <a href="https://github.com/astrojustakid/Crankr" target="_blank" rel="noopener noreferrer">GitHub</a>
         </div>
+      </div>
+
+      <!-- Subtle bottom orbit peek (like 00:33–00:34 seamless loop preview!) -->
+      <div class="outro-peek" aria-hidden="true">
+        <div class="peek-glow"></div>
+        <img src="assets/ss-search-genres.jpg" alt="" class="peek-phone" loading="lazy" />
       </div>
     </section>
   </main>
@@ -329,13 +527,14 @@
   <footer class="bottom-footer">
     <div class="wrap bottom-footer-inner">
       <span>© <span id="yearNow">2026</span> Crankr Music • Dibuat oleh AstroKido</span>
-      <span>Android 8.0+ • Gratis &amp; Tanpa Pelacak</span>
+      <span>Android 8.0+ • 100% Gratis &amp; Tanpa Pelacak</span>
     </div>
   </footer>
 
-  <!-- Lightweight GSAP + ScrollTrigger CDN (gracefully degrades if offline) -->
+  <!-- GSAP + ScrollTrigger + Matter.js (gracefully degrades if offline) -->
   <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js" defer></script>
   <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/ScrollTrigger.min.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/matter-js@0.20.0/build/matter.min.js" defer></script>
   <script src="app.js" defer></script>
 </body>
 </html>
