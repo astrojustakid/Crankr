@@ -330,33 +330,37 @@ img.is-swapping { opacity: 0.32; filter: blur(3px); transform: scale(0.985); }
 }
 
 .wavy-arc-strip {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: clamp(10px, 1.8vw, 22px);
-  padding: 34px 16px 64px;
+  position: relative;
+  width: 100%;
+  height: 210px;
+  margin: 6px 0 34px;
   overflow: hidden;
+  mask-image: linear-gradient(to right, transparent, #000 8%, #000 92%, transparent);
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 8%, #000 92%, transparent);
 }
 
 .wave-tile {
-  width: clamp(64px, 7.6vw, 96px);
-  height: clamp(64px, 7.6vw, 96px);
+  position: absolute;
+  top: 50%;
+  left: 0;
+  width: clamp(72px, 7.6vw, 98px);
+  height: clamp(72px, 7.6vw, 98px);
+  margin-top: calc(clamp(72px, 7.6vw, 98px) / -2);
   border-radius: 22px;
   overflow: hidden;
   border: 1px solid var(--border);
   background: var(--surface);
-  flex-shrink: 0;
-  transform: translateY(var(--wy, 0px));
-  box-shadow: 0 18px 36px rgba(0, 0, 0, 0.55);
-  transition: transform 240ms var(--ease-spring), border-color 220ms var(--ease-out);
+  box-shadow: 0 18px 36px rgba(0, 0, 0, 0.6);
+  will-change: transform;
 }
 
 .wave-tile.is-round { border-radius: 50%; }
 .wave-tile img { width: 100%; height: 100%; object-fit: cover; object-position: center top; }
 
 .wave-tile-center {
-  width: clamp(78px, 8.8vw, 108px);
-  height: clamp(78px, 8.8vw, 108px);
+  width: clamp(82px, 8.8vw, 108px);
+  height: clamp(82px, 8.8vw, 108px);
+  margin-top: calc(clamp(82px, 8.8vw, 108px) / -2);
   border-radius: 28px;
   display: grid;
   place-items: center;
@@ -364,6 +368,7 @@ img.is-swapping { opacity: 0.32; filter: blur(3px); transform: scale(0.985); }
   color: var(--on-accent);
   border-color: transparent;
   box-shadow: 0 0 46px var(--accent-glow);
+  z-index: 3;
 }
 
 .display-xl {

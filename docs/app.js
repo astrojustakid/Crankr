@@ -102,6 +102,51 @@
     requestAnimationFrame(renderOrbit);
   }
 
+  // 2b. CONTINUOUS FLOWING SINE-WAVE ICON STRIP (00:02–00:04 design_1.mp4!)
+  function initWavySineStrip() {
+    const strip = document.getElementById("wavyArcStrip");
+    const tiles = Array.from(document.querySelectorAll("#wavyArcStrip .wave-tile"));
+    if (!strip || !tiles.length) return;
+
+    let offset = 0;
+    let speed = 58; // px/sec horizontal flow
+    let targetSpeed = 58;
+    let last = performance.now();
+
+    strip.addEventListener("pointerenter", () => { targetSpeed = 16; });
+    strip.addEventListener("pointerleave", () => { targetSpeed = 58; });
+
+    function tickWave(now) {
+      const dt = Math.min(0.05, Math.max(0.001, (now - last) / 1000));
+      last = now;
+      speed += (targetSpeed - speed) * 0.08;
+      offset += dt * speed;
+
+      const vw = strip.clientWidth || window.innerWidth;
+      const gap = vw < 640 ? 96 : 126;
+      const trackLen = Math.max(vw + gap * 2, tiles.length * gap);
+      const amplitude = vw < 640 ? 28 : 42;
+      const waveCycles = vw < 640 ? 1.6 : 2.3;
+
+      for (let i = 0; i < tiles.length; i++) {
+        const el = tiles[i];
+        // Seamless horizontal conveyor wrapping
+        let x = ((i * gap - offset) % trackLen + trackLen) % trackLen - gap;
+        // Normalized 0..1 across viewport -> living sine wave curve!
+        const normX = x / Math.max(320, vw);
+        const phase = normX * Math.PI * 2 * waveCycles;
+        const y = Math.sin(phase) * amplitude;
+        const tilt = Math.cos(phase) * 7;
+
+        el.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0) rotate(${tilt.toFixed(2)}deg)`;
+      }
+
+      requestAnimationFrame(tickWave);
+    }
+
+    requestAnimationFrame(tickWave);
+  }
+
   // 3. Solid-Accent Accordion (Sec 5)
   function initSolidAccordion() {
     const accItems = document.querySelectorAll("#solidAccordion .s-acc");
@@ -512,6 +557,7 @@
 
     initThemeSwitcher();
     initHero3DOrbit();
+    initWavySineStrip();
     initSolidAccordion();
     initNJLAccordion();
     initScrollEngine();
