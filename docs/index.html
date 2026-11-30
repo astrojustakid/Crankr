@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Anton&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=8" />
+  <link rel="stylesheet" href="styles.css?v=9" />
 </head>
 <body>
   <div class="scroll-progress" id="scrollProgress" aria-hidden="true"></div>
@@ -59,23 +59,64 @@
         </h1>
 
         <div class="hero-orbit-stage" id="heroOrbitStage">
-          <!-- Dual-tone luminous orbital swirl ribbons -->
-          <div class="ribbon-glow ribbon-1" aria-hidden="true"></div>
-          <div class="ribbon-glow ribbon-2" aria-hidden="true"></div>
+          <!-- Back half of silky feathered luminous swirl vortex (behind phone) -->
+          <svg class="vortex-svg vortex-back" viewBox="0 0 1200 540" fill="none" aria-hidden="true">
+            <defs>
+              <linearGradient id="vortexGradBack" x1="0%" y1="50%" x2="100%" y2="50%">
+                <stop offset="0%" stop-color="var(--accent)" stop-opacity="0" />
+                <stop offset="28%" stop-color="var(--accent)" stop-opacity="0.72" />
+                <stop offset="68%" stop-color="var(--accent-2)" stop-opacity="0.88" />
+                <stop offset="100%" stop-color="var(--accent-2)" stop-opacity="0" />
+              </linearGradient>
+              <filter id="vortexBlurWide" x="-20%" y="-40%" width="140%" height="180%">
+                <feGaussianBlur stdDeviation="24" />
+              </filter>
+              <filter id="vortexBlurSoft" x="-15%" y="-30%" width="130%" height="160%">
+                <feGaussianBlur stdDeviation="7" />
+              </filter>
+            </defs>
+            <path d="M 110 295 C 145 140, 440 105, 650 120 C 890 135, 1085 185, 1095 275" stroke="url(#vortexGradBack)" stroke-width="58" stroke-linecap="round" filter="url(#vortexBlurWide)" opacity="0.65" />
+            <path d="M 135 288 C 175 152, 455 122, 655 134 C 875 148, 1065 196, 1075 272" stroke="url(#vortexGradBack)" stroke-width="14" stroke-linecap="round" filter="url(#vortexBlurSoft)" opacity="0.92" />
+            <path d="M 180 278 C 230 165, 480 136, 665 146 C 865 158, 1035 204, 1048 268" stroke="#ffffff" stroke-width="2.5" stroke-linecap="round" filter="url(#vortexBlurSoft)" opacity="0.48" />
+          </svg>
 
-          <!-- Centerpiece Crankr Phone -->
+          <!-- Centerpiece Crankr Phone (melts smoothly into bottom swirl like reference) -->
           <div class="hero-phone" id="heroPhone">
             <img id="heroPhoneScreen" src="assets/ss-home-crimson.jpg" alt="Crankr 2.0 Layar Utama" loading="eager" />
           </div>
 
-          <!-- 3D Revolving Orbital Ring of Real Indonesian Underground & Live Music Photos -->
+          <!-- Front half of silky feathered luminous swirl vortex (sweeps across lower front!) -->
+          <svg class="vortex-svg vortex-front" viewBox="0 0 1200 540" fill="none" aria-hidden="true">
+            <defs>
+              <linearGradient id="vortexGradFront" x1="0%" y1="50%" x2="100%" y2="50%">
+                <stop offset="0%" stop-color="var(--accent)" stop-opacity="0" />
+                <stop offset="26%" stop-color="var(--accent)" stop-opacity="0.92" />
+                <stop offset="56%" stop-color="#ffffff" stop-opacity="0.72" />
+                <stop offset="82%" stop-color="var(--accent-2)" stop-opacity="0.82" />
+                <stop offset="100%" stop-color="var(--accent-2)" stop-opacity="0" />
+              </linearGradient>
+              <filter id="vortexBlurFrontWide" x="-20%" y="-40%" width="140%" height="180%">
+                <feGaussianBlur stdDeviation="26" />
+              </filter>
+              <filter id="vortexBlurFrontCore" x="-15%" y="-30%" width="130%" height="160%">
+                <feGaussianBlur stdDeviation="5" />
+              </filter>
+            </defs>
+            <path d="M 105 292 C 130 438, 415 478, 645 452 C 885 426, 1082 362, 1098 272" stroke="url(#vortexGradFront)" stroke-width="64" stroke-linecap="round" filter="url(#vortexBlurFrontWide)" opacity="0.62" />
+            <path d="M 128 294 C 158 424, 425 458, 648 436 C 874 414, 1058 352, 1076 274" stroke="url(#vortexGradFront)" stroke-width="15" stroke-linecap="round" filter="url(#vortexBlurFrontCore)" opacity="0.94" />
+            <path d="M 175 304 C 215 408, 445 438, 650 420 C 858 400, 1020 344, 1044 278" stroke="#ffffff" stroke-width="2.6" stroke-linecap="round" filter="url(#vortexBlurFrontCore)" opacity="0.58" />
+          </svg>
+
+          <!-- True 3D Cylindrical Orbital Carousel (8 tightly spaced real Indonesian band & concert cards) -->
           <div class="orbit-3d-ring" id="orbit3dRing" aria-hidden="true">
             <div class="orbit-item"><img src="assets/photos/indo-seringai.jpg" alt="Seringai Live" /></div>
-            <div class="orbit-item"><img src="assets/photos/indo-erk.jpg" alt="Efek Rumah Kaca Live" /></div>
+            <div class="orbit-item"><img src="assets/photos/indo-vob.jpg" alt="Voice of Baceprot Live" /></div>
             <div class="orbit-item"><img src="assets/photos/indo-barasuara.jpg" alt="Barasuara Live" /></div>
+            <div class="orbit-item"><img src="assets/photos/indo-erk.jpg" alt="Efek Rumah Kaca Live" /></div>
             <div class="orbit-item"><img src="assets/photos/indo-burgerkill.jpg" alt="Burgerkill Live" /></div>
             <div class="orbit-item"><img src="assets/photos/photo-concert-1.jpg" alt="Live Concert" /></div>
             <div class="orbit-item"><img src="assets/photos/indo-wsatcc.jpg" alt="White Shoes &amp; The Couples Company" /></div>
+            <div class="orbit-item"><img src="assets/photos/photo-crowd.jpg" alt="Underground Crowd" /></div>
           </div>
         </div>
       </div>
@@ -678,6 +719,6 @@
   </div>
 
   <!-- 100% self-contained zero-CDN animation & physics engine -->
-  <script src="app.js?v=8"></script>
+  <script src="app.js?v=9"></script>
 </body>
 </html>

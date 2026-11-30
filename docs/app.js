@@ -59,41 +59,64 @@
     } catch (_) {}
   }
 
-  // 2. TRUE 3D REVOLVING HERO ORBITAL CAROUSEL (00:00–00:01, pure 60fps RAF)
+  // 2. TRUE 3D CYLINDRICAL HERO ORBITAL CAROUSEL (Matches reference Image 2!)
   function initHero3DOrbit() {
+    const stage = document.getElementById("heroOrbitStage");
     const items = Array.from(document.querySelectorAll("#orbit3dRing .orbit-item"));
     if (!items.length) return;
 
-    let angle = 0.35;
+    let angle = 0.42;
+    let mouseTiltX = 0;
+    let targetTiltX = 0;
     let last = performance.now();
+
+    if (stage && isFinePointer) {
+      stage.addEventListener("pointermove", (e) => {
+        const rect = stage.getBoundingClientRect();
+        targetTiltX = ((e.clientY - rect.top) / rect.height - 0.5) * 14;
+      });
+      stage.addEventListener("pointerleave", () => { targetTiltX = 0; });
+    }
 
     function renderOrbit(now) {
       const dt = Math.min(0.05, Math.max(0.001, (now - last) / 1000));
       last = now;
-      angle += dt * 0.45; // Continuous smooth 3D orbit revolution
+      angle += dt * 0.28; // Silky, weighty cinematic revolution
+      mouseTiltX += (targetTiltX - mouseTiltX) * 0.06;
 
       const w = window.innerWidth;
-      const radiusX = w < 640 ? 185 : w < 960 ? 290 : 415;
-      const radiusY = w < 640 ? 48 : 76;
+      const radiusX = w < 640 ? 195 : w < 960 ? 315 : 445;
+      const radiusZ = w < 640 ? 140 : w < 960 ? 220 : 300;
+      const dropY = w < 640 ? 24 : 36;
       const total = items.length;
 
       for (let i = 0; i < total; i++) {
         const el = items[i];
         const theta = angle + (i / total) * Math.PI * 2;
         const cos = Math.cos(theta);
-        const sin = Math.sin(theta); // sin >= 0 = FRONT of phone, sin < 0 = BEHIND phone
+        const sin = Math.sin(theta); // sin > 0 = FRONT of phone, sin < 0 = BEHIND phone
 
         const x = cos * radiusX;
-        const y = sin * radiusY - cos * 36;
-        const scale = 0.72 + ((sin + 1) / 2) * 0.36;
-        const rotateY = -cos * 28;
-        const rotateZ = cos * -7;
-        const zIndex = sin >= 0 ? Math.round(18 + sin * 10) : Math.round(6 + (sin + 1) * 6);
-        const opacity = 0.44 + ((sin + 1) / 2) * 0.56;
+        const z = sin * radiusZ;
+        // Tilted orbital plane: front cards sweep across lower half of phone, back cards rise slightly behind
+        const y = sin * 62 - cos * 38 + dropY + mouseTiltX * sin;
 
-        el.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0) scale(${scale.toFixed(3)}) rotateY(${rotateY.toFixed(1)}deg) rotateZ(${rotateZ.toFixed(1)}deg)`;
+        // True cylindrical tangent rotation: cards at left/right edges genuinely turn ~75deg sideways!
+        const rotY = Math.atan2(x, z + radiusZ * 0.35) * (180 / Math.PI) * 1.15;
+        const rotZ = -cos * 5.5;
+        const rotX = -6 - sin * 3;
+
+        // Smooth depth scaling & cinematic lighting (darkened behind, crisp & vivid in front)
+        const depthNorm = (sin + 1) / 2; // 0 (far back) -> 1 (front)
+        const scale = 0.64 + depthNorm * 0.44;
+        const brightness = 0.38 + depthNorm * 0.67;
+        const opacity = 0.48 + depthNorm * 0.52;
+        const zIndex = sin >= -0.05 ? Math.round(18 + depthNorm * 12) : Math.round(4 + depthNorm * 8);
+
+        el.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, ${(z * 0.45).toFixed(1)}px) scale(${scale.toFixed(3)}) rotateY(${rotY.toFixed(1)}deg) rotateX(${rotX.toFixed(1)}deg) rotateZ(${rotZ.toFixed(1)}deg)`;
         el.style.zIndex = String(zIndex);
         el.style.opacity = opacity.toFixed(3);
+        el.style.filter = `brightness(${brightness.toFixed(2)})`;
       }
 
       requestAnimationFrame(renderOrbit);

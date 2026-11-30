@@ -248,58 +248,67 @@ a:focus-visible, button:focus-visible { outline: 2px solid var(--accent); outlin
 
 .hero-orbit-stage {
   position: relative;
-  margin: -42px auto 0;
-  width: min(1140px, 100%);
+  margin: -38px auto 0;
+  width: min(1180px, 100%);
   height: 560px;
   display: flex;
   align-items: center;
   justify-content: center;
-  perspective: 1200px;
+  perspective: 1150px;
+  perspective-origin: 50% 48%;
 }
 
-.ribbon-glow {
+/* Silky Feathered Luminous Swirl Vortex (back & front layers) */
+.vortex-svg {
   position: absolute;
-  border-radius: 50%;
+  left: 50%;
+  top: 50%;
+  width: min(1160px, 118vw);
+  height: auto;
+  transform: translate(-50%, -46%);
   pointer-events: none;
-  z-index: 4;
-  transition: border-color 320ms var(--ease-out), box-shadow 320ms var(--ease-out);
+  overflow: visible;
 }
 
-.ribbon-1 {
-  width: 860px;
-  height: 220px;
-  border: 7px solid var(--accent);
-  box-shadow: 0 0 90px var(--accent-glow), inset 0 0 65px var(--accent-glow);
-  transform: rotate(-10deg);
-  opacity: 0.85;
-  filter: blur(2.5px);
+.vortex-back {
+  z-index: 6;
+  animation: vortexBreathe 7s ease-in-out infinite alternate;
 }
 
-.ribbon-2 {
-  width: 780px;
-  height: 200px;
-  border: 4px solid var(--accent-2);
-  box-shadow: 0 0 80px var(--accent-2-glow), inset 0 0 50px var(--accent-2-glow);
-  transform: rotate(8deg);
-  opacity: 0.72;
-  filter: blur(3px);
+.vortex-front {
+  z-index: 17;
+  mix-blend-mode: screen;
+  animation: vortexBreatheFront 7s ease-in-out infinite alternate;
+}
+
+@keyframes vortexBreathe {
+  from { transform: translate(-50%, -46%) scale(0.99); opacity: 0.88; }
+  to   { transform: translate(-50%, -46%) scale(1.02); opacity: 1; }
+}
+
+@keyframes vortexBreatheFront {
+  from { transform: translate(-50%, -46%) scale(0.995); opacity: 0.86; }
+  to   { transform: translate(-50%, -46%) scale(1.025); opacity: 1; }
 }
 
 .hero-phone {
   position: relative;
-  z-index: 15; /* Orbit items dynamically sit at z-index 5..12 (behind) or 18..28 (in front!) */
-  width: 248px;
+  z-index: 14;
+  width: 252px;
   padding: 9px;
-  border-radius: 38px;
-  background: linear-gradient(155deg, rgba(255, 255, 255, 0.22), rgba(10, 12, 18, 0.96) 45%);
+  border-radius: 40px;
+  background: linear-gradient(155deg, rgba(255, 255, 255, 0.24), rgba(10, 12, 18, 0.96) 45%);
   border: 1px solid rgba(255, 255, 255, 0.16);
-  box-shadow: 0 40px 95px rgba(0, 0, 0, 0.92), 0 0 70px -18px var(--accent-glow);
+  box-shadow: 0 40px 95px rgba(0, 0, 0, 0.92), 0 0 80px -22px var(--accent-glow);
   transform: rotate(-1.5deg);
+  /* Melts bottom edge smoothly into the glowing orbital swirl like Image 2 */
+  mask-image: linear-gradient(to bottom, #000 0%, #000 72%, rgba(0, 0, 0, 0.25) 94%, transparent 100%);
+  -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 72%, rgba(0, 0, 0, 0.25) 94%, transparent 100%);
 }
 
 .hero-phone img,
 .dp-phone img {
-  border-radius: 30px;
+  border-radius: 31px;
   width: 100%;
   transition: opacity 200ms var(--ease-out), filter 200ms var(--ease-out), transform 200ms var(--ease-out);
 }
@@ -310,22 +319,33 @@ img.is-swapping { opacity: 0.32; filter: blur(3px); transform: scale(0.985); }
   position: absolute;
   inset: 0;
   pointer-events: none;
+  transform-style: preserve-3d;
 }
 
 .orbit-item {
   position: absolute;
   top: 50%;
   left: 50%;
-  width: 224px;
-  aspect-ratio: 16 / 10.5;
-  margin-left: -112px;
-  margin-top: -73px;
-  border-radius: 18px;
+  width: 248px;
+  aspect-ratio: 16 / 10.2;
+  margin-left: -124px;
+  margin-top: -79px;
+  border-radius: 16px;
   overflow: hidden;
-  border: 1px solid rgba(255, 255, 255, 0.18);
-  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.85);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  box-shadow: 0 28px 64px rgba(0, 0, 0, 0.86);
   background: #0d0f14;
-  will-change: transform, opacity;
+  backface-visibility: visible;
+  will-change: transform, opacity, filter;
+}
+
+.orbit-item::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.16) 0%, transparent 45%, rgba(0, 0, 0, 0.25) 100%);
+  pointer-events: none;
 }
 
 .orbit-item img {
