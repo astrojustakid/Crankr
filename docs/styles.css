@@ -1,29 +1,54 @@
 :root {
-  --bg: #050608;
-  --surface: #12141a;
-  --surface-2: #191c24;
-  --border: rgba(255, 255, 255, 0.11);
-  --text: #ffffff;
-  --muted: #98a2b3;
+  /* Exact Crankr Color.kt tokens — Velvet Crimson default */
+  --bg: #0a0a0c;
+  --surface: #131317;
+  --surface-2: #1a1a20;
+  --border: #2b2b33;
+  --text: #f5f4f0;
+  --muted: #9a9aa6;
 
-  /* Dual contrasting accents per theme (just like design_1.mp4 Lime + Lavender!) */
   --accent: #e50914;
   --on-accent: #ffffff;
-  --accent-2: #df9eff;
-  --on-accent-2: #0a0810;
+  --accent-2: #ff4d5a;
+  --on-accent-2: #0a0a0c;
   --accent-glow: rgba(229, 9, 20, 0.44);
-  --accent-2-glow: rgba(223, 158, 255, 0.36);
+  --accent-2-glow: rgba(255, 77, 90, 0.36);
 
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
   --ease-spring: cubic-bezier(0.34, 1.36, 0.64, 1);
 }
 
-html[data-theme="crimson"] { --accent: #e50914; --on-accent: #ffffff; --accent-2: #df9eff; --on-accent-2: #0a0810; --accent-glow: rgba(229, 9, 20, 0.44); --accent-2-glow: rgba(223, 158, 255, 0.36); }
-html[data-theme="aura"]    { --accent: #38bdf8; --on-accent: #041018; --accent-2: #df9eff; --on-accent-2: #0a0810; --accent-glow: rgba(56, 189, 248, 0.44); --accent-2-glow: rgba(223, 158, 255, 0.36); }
-html[data-theme="jade"]    { --accent: #10e58b; --on-accent: #04160e; --accent-2: #df9eff; --on-accent-2: #0a0810; --accent-glow: rgba(16, 229, 139, 0.44); --accent-2-glow: rgba(223, 158, 255, 0.36); }
-html[data-theme="amber"]   { --accent: #f59e0b; --on-accent: #170e02; --accent-2: #38bdf8; --on-accent-2: #041018; --accent-glow: rgba(245, 158, 11, 0.44); --accent-2-glow: rgba(56, 189, 248, 0.36); }
-html[data-theme="gold"]    { --accent: #eab308; --on-accent: #161102; --accent-2: #c084fc; --on-accent-2: #0a0810; --accent-glow: rgba(234, 179, 8, 0.44); --accent-2-glow: rgba(192, 132, 252, 0.36); }
-html[data-theme="mono"]    { --accent: #f4f6f8; --on-accent: #050608; --accent-2: #e50914; --on-accent-2: #ffffff; --accent-glow: rgba(244, 246, 248, 0.32); --accent-2-glow: rgba(229, 9, 20, 0.38); }
+/* All 6 authentic Crankr palettes straight from Color.kt */
+html[data-theme="crimson"] {
+  --bg: #0a0a0c; --surface: #131317; --surface-2: #1a1a20; --border: #2b2b33; --text: #f5f4f0; --muted: #9a9aa6;
+  --accent: #e50914; --on-accent: #ffffff; --accent-2: #ff4d5a; --on-accent-2: #0a0a0c;
+  --accent-glow: rgba(229, 9, 20, 0.46); --accent-2-glow: rgba(255, 77, 90, 0.36);
+}
+html[data-theme="aura"] {
+  --bg: #060b17; --surface: #0d1629; --surface-2: #13203a; --border: #24385c; --text: #f8fafc; --muted: #94a3b8;
+  --accent: #38bdf8; --on-accent: #041624; --accent-2: #7dd3fc; --on-accent-2: #041624;
+  --accent-glow: rgba(56, 189, 248, 0.46); --accent-2-glow: rgba(125, 211, 252, 0.36);
+}
+html[data-theme="jade"] {
+  --bg: #050c09; --surface: #0b1612; --surface-2: #11211b; --border: #1e3a30; --text: #ecfdf5; --muted: #84a899;
+  --accent: #10e58b; --on-accent: #031910; --accent-2: #5cf2b0; --on-accent-2: #031910;
+  --accent-glow: rgba(16, 229, 139, 0.46); --accent-2-glow: rgba(92, 242, 176, 0.36);
+}
+html[data-theme="amber"] {
+  --bg: #100b08; --surface: #1a120d; --surface-2: #241a13; --border: #3d2c20; --text: #f5ede2; --muted: #a89885;
+  --accent: #f59e0b; --on-accent: #180e03; --accent-2: #fbbf24; --on-accent-2: #180e03;
+  --accent-glow: rgba(245, 158, 11, 0.46); --accent-2-glow: rgba(251, 191, 36, 0.36);
+}
+html[data-theme="gold"] {
+  --bg: #0a0a0e; --surface: #13131a; --surface-2: #1b1b24; --border: #323140; --text: #faf8f0; --muted: #9e9a8e;
+  --accent: #eab308; --on-accent: #141002; --accent-2: #fde047; --on-accent-2: #141002;
+  --accent-glow: rgba(234, 179, 8, 0.46); --accent-2-glow: rgba(253, 224, 71, 0.36);
+}
+html[data-theme="mono"] {
+  --bg: #000000; --surface: #0d0d10; --surface-2: #151519; --border: #27272e; --text: #fafafa; --muted: #8b8b94;
+  --accent: #fafafa; --on-accent: #000000; --accent-2: #d4d4d8; --on-accent-2: #000000;
+  --accent-glow: rgba(250, 250, 250, 0.32); --accent-2-glow: rgba(212, 212, 216, 0.28);
+}
 
 *, *::before, *::after { box-sizing: border-box; }
 
@@ -137,6 +162,16 @@ figure { margin: 0; }
   transform: scale(1.22);
   border-color: #ffffff;
   box-shadow: 0 0 12px var(--c);
+}
+
+.theme-active-name {
+  margin-left: 4px;
+  padding-left: 10px;
+  border-left: 1px solid var(--border);
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--text);
+  white-space: nowrap;
 }
 
 .cta-pill {
@@ -1256,7 +1291,18 @@ img.is-swapping { opacity: 0.32; filter: blur(3px); transform: scale(0.985); }
 }
 
 @media (max-width: 600px) {
-  .topbar-themes { display: none; }
+  .topbar-themes {
+    position: fixed;
+    left: 50%;
+    bottom: 16px;
+    transform: translateX(-50%);
+    z-index: 80;
+    background: rgba(10, 12, 18, 0.88);
+    backdrop-filter: blur(14px);
+    box-shadow: 0 14px 36px rgba(0, 0, 0, 0.72);
+    padding: 8px 14px;
+  }
+  .theme-active-name { display: none; }
   .hero-phone { width: 212px; }
   .vinyl-disc-shell { width: 320px; height: 320px; bottom: -165px; }
   .v-card { display: none; }

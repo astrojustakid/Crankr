@@ -16,27 +16,48 @@
     }, 150);
   }
 
-  // 1. Live 6-Theme Switcher (swaps Hero + Split Card Home screens across all 6 real Crankr themes)
+  // 1. Live 6-Theme Switcher (swaps Hero + Split Card Home screens + exact Crankr Color.kt palette)
   const themeDots = document.querySelectorAll("[data-set-theme]");
   const heroScreen = document.getElementById("heroPhoneScreen");
   const splitRightPhone = document.getElementById("splitRightPhone");
+  const activeThemeName = document.getElementById("activeThemeName");
 
-  themeDots.forEach((dot) => {
-    dot.addEventListener("click", () => {
-      const theme = dot.getAttribute("data-set-theme");
-      const nextScreen = dot.getAttribute("data-screen");
-      document.documentElement.setAttribute("data-theme", theme);
+  function applyTheme(dot, animateSwap = true) {
+    if (!dot) return;
+    const theme = dot.getAttribute("data-set-theme");
+    const label = dot.getAttribute("data-theme-label");
+    const nextScreen = dot.getAttribute("data-screen");
+    document.documentElement.setAttribute("data-theme", theme);
+    if (activeThemeName && label) activeThemeName.textContent = label;
+    try { localStorage.setItem("crankr_web_theme", theme); } catch (_) {}
 
-      themeDots.forEach((d) => {
-        const active = d === dot;
-        d.classList.toggle("is-active", active);
-        d.setAttribute("aria-selected", String(active));
-      });
+    themeDots.forEach((d) => {
+      const active = d === dot;
+      d.classList.toggle("is-active", active);
+      d.setAttribute("aria-selected", String(active));
+    });
 
+    if (animateSwap) {
       swapScreenWithBlur(heroScreen, nextScreen);
       swapScreenWithBlur(splitRightPhone, nextScreen);
-    });
+    } else if (nextScreen) {
+      if (heroScreen) heroScreen.setAttribute("src", nextScreen);
+      if (splitRightPhone) splitRightPhone.setAttribute("src", nextScreen);
+    }
+  }
+
+  themeDots.forEach((dot) => {
+    dot.addEventListener("click", () => applyTheme(dot, true));
   });
+
+  // Restore saved theme if user previously picked one
+  try {
+    const savedTheme = localStorage.getItem("crankr_web_theme");
+    if (savedTheme) {
+      const savedDot = document.querySelector(`[data-set-theme="${savedTheme}"]`);
+      if (savedDot) applyTheme(savedDot, false);
+    }
+  } catch (_) {}
 
   // 2. TRUE 3D REVOLVING HERO ORBITAL CAROUSEL (00:00–00:01)
   function initHero3DOrbit() {
