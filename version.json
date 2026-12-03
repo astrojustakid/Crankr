@@ -1,7 +1,7 @@
 ﻿{
-    "versionCode":  98,
-    "versionName":  "1.97",
+    "versionCode":  99,
+    "versionName":  "1.98",
     "downloadUrl":  "https://github.com/astrojustakid/Crankr/releases/latest/download/crankr.apk",
-    "changelog":  "[FITUR BARU]\n- Pemilih baris lirik baru full-height (LazyColumn) bebas bentrok scroll saat memilih kutipan lirik Story\r\n- Kartu kutipan lirik lebih bersih tanpa garis vertikal dan tanpa subjudul header\n\n[PERBAIKAN BUG]\n- Perbaiki kenyamanan scroll daftar lirik di dialog Share Story",
+    "changelog":  "[FITUR BARU]\n- Rombak total Crankr Recap 2.0 menjadi 8 slide interaktif vertical swipe bergaya Underground Zine \u0026 Gig Poster (otomatis ikut 6 tema aktif)\r\n- Slide baru: Lagu Pertama, Counter Total Menit full-bleed color-block, Sonic Vibe Duotone, Setlist Top 5, Top 5 Artis Booster Pack + 3D Flip Cards, Jejak Bulanan, Tiket Konser Ringkasan 9:16, dan Grid Pilih Bab\r\n- Ekspor poster Tiket Konser bergerigi 1080x1920 ke Instagram Story \u0026 Simpan Galeri (Pictures/Crankr)",
     "mandatory":  false
 }
