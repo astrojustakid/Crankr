@@ -29,6 +29,8 @@ import coil.Coil
 import coil.ImageLoader
 import coil.disk.DiskCache
 import coil.memory.MemoryCache
+import com.google.firebase.analytics.FirebaseAnalytics
+import com.google.firebase.crashlytics.FirebaseCrashlytics
 import kotlinx.coroutines.delay
 
 class MainActivity : ComponentActivity() {
@@ -39,6 +41,12 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         SpotifyExtractor.init(this)
+
+        // Private Analytics & Crashlytics (active on Release builds)
+        runCatching {
+            FirebaseCrashlytics.getInstance().setCrashlyticsCollectionEnabled(!BuildConfig.DEBUG)
+            FirebaseAnalytics.getInstance(this).setAnalyticsCollectionEnabled(true)
+        }
 
         // Initialize high-performance Coil ImageLoader with hardware memory cache & 200ms crossfade
         val imageLoader = ImageLoader.Builder(this)

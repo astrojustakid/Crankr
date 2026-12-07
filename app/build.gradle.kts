@@ -7,6 +7,8 @@ plugins {
   alias(libs.plugins.android.application)
   alias(libs.plugins.compose.compiler)
   alias(libs.plugins.kotlin.serialization)
+  id("com.google.gms.google-services")
+  id("com.google.firebase.crashlytics")
 }
 
 val versionPropsFile = rootProject.file("version.properties")
@@ -171,6 +173,11 @@ dependencies {
   implementation("io.ktor:ktor-client-core:$ktorVersion")
   implementation("io.ktor:ktor-client-okhttp:$ktorVersion")
   implementation("io.ktor:ktor-client-websockets:$ktorVersion")
+
+  // Firebase Analytics & Crashlytics (Private Developer Telemetry & Crash Monitoring)
+  implementation(platform("com.google.firebase:firebase-bom:33.10.0"))
+  implementation("com.google.firebase:firebase-analytics")
+  implementation("com.google.firebase:firebase-crashlytics")
 }
 
 val releaseOutputDir = layout.buildDirectory.dir("outputs/apk/release").get().asFile

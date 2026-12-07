@@ -53,6 +53,11 @@
 # Coil
 -dontwarn coil.**
 
+# Firebase Analytics & Crashlytics
+-renamesourcefileattribute SourceFile
+-dontwarn com.google.firebase.**
+-dontwarn com.google.android.gms.**
+
 # Strip verbose/debug/info logs from release APK
 -assumenosideeffects class android.util.Log {
     public static boolean isLoggable(java.lang.String, int);

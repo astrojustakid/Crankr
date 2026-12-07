@@ -1,7 +1,7 @@
 ﻿{
-    "versionCode":  103,
-    "versionName":  "2.2",
+    "versionCode":  104,
+    "versionName":  "2.3",
     "downloadUrl":  "https://github.com/astrojustakid/Crankr/releases/latest/download/crankr.apk",
-    "changelog":  "[FITUR BARU]\n- Crankr Jam 2.0 (gaya Spotify Jam): tampilan full-sheet seperti playlist dengan Antrean Bersama (Shared Queue) real-time\r\n- Inline Search (+ Tambah Lagu ke Antrean) langsung di dalam ruang Jam untuk Host \u0026 Guest\r\n- Auto-Next otomatis ke lagu teratas di Shared Queue saat lagu Host selesai diputar\r\n- Daftar chip peserta aktif \u0026 label siapa yang menambahkan setiap lagu\n\n[PERBAIKAN BUG]\n- Tambahan cache-buster \u0026 strip UTF-8 BOM pada OTA Auto-Update agar rilis baru terdeteksi lebih cepat",
+    "changelog":  "[FITUR BARU]\n- Integrasi Firebase Analytics \u0026 Crashlytics (monitoring stabilitas aplikasi rilis secara privat)\r\n- Upload otomatis R8 mapping file untuk diagnosa crash yang akurat\n\n[CATATAN]\n- Konfigurasi Firebase lokal diamankan di .gitignore",
     "mandatory":  false
 }
