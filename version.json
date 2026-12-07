@@ -1,7 +1,7 @@
 ﻿{
-    "versionCode":  102,
-    "versionName":  "2.1",
+    "versionCode":  103,
+    "versionName":  "2.2",
     "downloadUrl":  "https://github.com/astrojustakid/Crankr/releases/latest/download/crankr.apk",
-    "changelog":  "[FITUR BARU]\n- Upgrade relay Dengar Bersama (Listen Together) ke WebSocket real-time ntfy.sh dengan auto-reconnect\r\n- Sinkronisasi lagu penuh antar perangkat termasuk metadata YouTube dan filter stream aman lintas jaringan\n\n[PERBAIKAN BUG]\n- Perbaikan bug User 2 tidak menerima lagu/suara saat Host memutar musik\r\n- Perbaikan tombol Sarankan Lagu ke Host dengan tampilan judul lagu aktif, Toast konfirmasi, dan pemutaran otomatis di Host\r\n- Filter senderId anti-echo untuk akurasi jumlah pendengar",
+    "changelog":  "[FITUR BARU]\n- Crankr Jam 2.0 (gaya Spotify Jam): tampilan full-sheet seperti playlist dengan Antrean Bersama (Shared Queue) real-time\r\n- Inline Search (+ Tambah Lagu ke Antrean) langsung di dalam ruang Jam untuk Host \u0026 Guest\r\n- Auto-Next otomatis ke lagu teratas di Shared Queue saat lagu Host selesai diputar\r\n- Daftar chip peserta aktif \u0026 label siapa yang menambahkan setiap lagu\n\n[PERBAIKAN BUG]\n- Tambahan cache-buster \u0026 strip UTF-8 BOM pada OTA Auto-Update agar rilis baru terdeteksi lebih cepat",
     "mandatory":  false
 }

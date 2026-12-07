@@ -1,9 +1,10 @@
 package com.example.spotifyclone.data.model
 
+import org.json.JSONArray
 import org.json.JSONObject
 
 /**
- * Peran pengguna dalam ruangan Listen Together (Putar Bersama).
+ * Peran pengguna dalam ruangan Listen Together (Crankr Jam).
  */
 enum class RoomRole {
     HOST,
@@ -12,7 +13,83 @@ enum class RoomRole {
 }
 
 /**
- * Model status ruangan real-time Listen Together.
+ * Item lagu dalam Antrean Bersama (Shared Queue) Crankr Jam.
+ */
+data class JamQueueItem(
+    val queueItemId: String,
+    val track: Track,
+    val addedBy: String,
+    val addedByClientId: String = "",
+    val addedAt: Long = System.currentTimeMillis()
+) {
+    fun toJsonObject(): JSONObject {
+        return JSONObject().apply {
+            put("queueItemId", queueItemId)
+            put("addedBy", addedBy)
+            put("addedByClientId", addedByClientId)
+            put("addedAt", addedAt)
+            put("trackId", track.id)
+            put("trackTitle", track.title)
+            put("trackArtist", track.artist)
+            put("trackAlbum", track.album)
+            put("trackDurationSec", track.durationSeconds)
+            put("trackCover", track.coverUrl)
+            put("youtubeVideoId", track.youtubeVideoId ?: "")
+            put("streamUrl", if (track.streamUrl.contains("googlevideo.com", ignoreCase = true)) "" else track.streamUrl)
+        }
+    }
+
+    companion object {
+        fun fromJsonObject(obj: JSONObject): JamQueueItem? {
+            val qId = obj.optString("queueItemId", "")
+            val tId = obj.optString("trackId", "")
+            val tTitle = obj.optString("trackTitle", "")
+            if (qId.isBlank() || tTitle.isBlank()) return null
+            val track = Track(
+                id = tId.ifBlank { "jam_$qId" },
+                title = tTitle,
+                artist = obj.optString("trackArtist", "Artis"),
+                album = obj.optString("trackAlbum", "Crankr Jam"),
+                durationSeconds = obj.optInt("trackDurationSec", 210).coerceAtLeast(1),
+                streamUrl = obj.optString("streamUrl", ""),
+                coverUrl = obj.optString("trackCover", ""),
+                genre = "Rock",
+                youtubeVideoId = obj.optString("youtubeVideoId", "").takeIf { it.isNotBlank() }
+            )
+            return JamQueueItem(
+                queueItemId = qId,
+                track = track,
+                addedBy = obj.optString("addedBy", "Guest"),
+                addedByClientId = obj.optString("addedByClientId", ""),
+                addedAt = obj.optLong("addedAt", System.currentTimeMillis())
+            )
+        }
+
+        fun listToJson(items: List<JamQueueItem>): String {
+            val arr = JSONArray()
+            items.forEach { arr.put(it.toJsonObject()) }
+            return arr.toString()
+        }
+
+        fun listFromJson(jsonStr: String?): List<JamQueueItem> {
+            if (jsonStr.isNullOrBlank()) return emptyList()
+            return try {
+                val arr = JSONArray(jsonStr)
+                buildList {
+                    for (i in 0 until arr.length()) {
+                        val obj = arr.optJSONObject(i) ?: continue
+                        fromJsonObject(obj)?.let { add(it) }
+                    }
+                }
+            } catch (_: Exception) {
+                emptyList()
+            }
+        }
+    }
+}
+
+/**
+ * Model status ruangan real-time Crankr Jam.
  */
 data class ListenTogetherRoomState(
     val roomId: String = "",
@@ -31,7 +108,7 @@ data class ListenTogetherRoomState(
 )
 
 /**
- * Tipe sinyal sinkronisasi antar perangkat melalui WebSocket.
+ * Tipe sinyal sinkronisasi antar perangkat melalui relay WebSocket.
  */
 enum class ListenTogetherSignalType {
     JOIN_ROOM,
@@ -43,13 +120,16 @@ enum class ListenTogetherSignalType {
     STATE_SYNC,
     SUGGEST_TRACK,
     APPROVE_SUGGESTION,
+    QUEUE_ADD,
+    QUEUE_REMOVE,
+    QUEUE_SYNC,
     ROOM_UPDATED,
     HEARTBEAT_PING,
     HEARTBEAT_PONG
 }
 
 /**
- * Payload sinyal waktu nyata yang dikirim dan diterima via WebSocket.
+ * Payload sinyal waktu nyata yang dikirim dan diterima via relay.
  */
 data class ListenTogetherSignal(
     val type: ListenTogetherSignalType,
@@ -67,6 +147,9 @@ data class ListenTogetherSignal(
     val isPlaying: Boolean = false,
     val positionMs: Long = 0L,
     val memberCount: Int = 1,
+    val queueItemId: String? = null,
+    val queueJson: String? = null,
+    val participantsJson: String? = null,
     val timestamp: Long = System.currentTimeMillis()
 ) {
     fun toJson(): String {
@@ -86,6 +169,9 @@ data class ListenTogetherSignal(
             put("isPlaying", isPlaying)
             put("positionMs", positionMs)
             put("memberCount", memberCount)
+            put("queueItemId", queueItemId ?: "")
+            put("queueJson", queueJson ?: "")
+            put("participantsJson", participantsJson ?: "")
             put("timestamp", timestamp)
         }.toString()
     }
@@ -115,6 +201,9 @@ data class ListenTogetherSignal(
                     isPlaying = obj.optBoolean("isPlaying", false),
                     positionMs = obj.optLong("positionMs", 0L),
                     memberCount = obj.optInt("memberCount", 1),
+                    queueItemId = obj.optString("queueItemId").takeIf { it.isNotBlank() },
+                    queueJson = obj.optString("queueJson").takeIf { it.isNotBlank() },
+                    participantsJson = obj.optString("participantsJson").takeIf { it.isNotBlank() },
                     timestamp = obj.optLong("timestamp", System.currentTimeMillis())
                 )
             } catch (_: Exception) {

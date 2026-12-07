@@ -149,16 +149,24 @@ class CrankrUpdateManager private constructor(private val appContext: Context) {
     private fun fetchFromRawVersionJson(urlStr: String): CrankrUpdateInfo? {
         var conn: HttpURLConnection? = null
         return try {
-            val url = URL(urlStr)
+            val cacheBustedUrl = if (urlStr.contains("?")) {
+                "$urlStr&t=${System.currentTimeMillis()}"
+            } else {
+                "$urlStr?t=${System.currentTimeMillis()}"
+            }
+            val url = URL(cacheBustedUrl)
             conn = (url.openConnection() as HttpURLConnection).apply {
                 connectTimeout = 7000
                 readTimeout = 7000
+                useCaches = false
+                setRequestProperty("Cache-Control", "no-cache, no-store, must-revalidate")
+                setRequestProperty("Pragma", "no-cache")
                 setRequestProperty("User-Agent", "Crankr-Music-App/${getCurrentVersionName()}")
                 requestMethod = "GET"
             }
 
             if (conn.responseCode == 200) {
-                val jsonText = conn.inputStream.bufferedReader().use { it.readText() }
+                val jsonText = conn.inputStream.bufferedReader().use { it.readText() }.removePrefix("\uFEFF").trim()
                 val obj = JSONObject(jsonText)
                 val code = obj.optInt("versionCode", 0)
                 val name = obj.optString("versionName", "")

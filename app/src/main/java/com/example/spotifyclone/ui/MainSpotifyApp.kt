@@ -203,6 +203,8 @@ fun MainSpotifyApp(
 
     // Listen Together State
     val listenTogetherRoomState by viewModel.listenTogetherRoomState.collectAsState()
+    val listenTogetherSharedQueue by viewModel.listenTogetherSharedQueue.collectAsState()
+    val listenTogetherParticipants by viewModel.listenTogetherParticipants.collectAsState()
     val listenTogetherPendingSuggestions by viewModel.listenTogetherPendingSuggestions.collectAsState()
     val listenTogetherAutoApproveSuggestions by viewModel.listenTogetherAutoApproveSuggestions.collectAsState()
     val playlistImportProgress by viewModel.playlistImportProgress.collectAsState()
@@ -1137,18 +1139,24 @@ fun MainSpotifyApp(
             )
         }
 
-        // Listen Together Dialog (Real-time Room Sync)
+        // Listen Together Dialog (Crankr Jam 2.0 Shared Queue)
         if (isListenTogetherDialogOpen) {
             ListenTogetherDialog(
                 roomState = listenTogetherRoomState,
                 currentTrack = currentTrack,
+                sharedQueue = listenTogetherSharedQueue,
+                participants = listenTogetherParticipants,
+                myClientId = viewModel.listenTogetherClientId,
                 pendingSuggestions = listenTogetherPendingSuggestions,
                 autoApproveSuggestions = listenTogetherAutoApproveSuggestions,
                 onCreateRoom = { hostName -> viewModel.createListenTogetherRoom(hostName) },
                 onJoinRoom = { roomId, guestName -> viewModel.joinListenTogetherRoom(roomId, guestName) },
                 onLeaveRoom = { viewModel.leaveListenTogetherRoom() },
                 onToggleAutoApprove = { viewModel.setListenTogetherAutoApproveSuggestions(it) },
-                onSuggestCurrentTrack = { currentTrack?.let { viewModel.suggestListenTogetherTrack(it) } },
+                onAddTrackToQueue = { track -> viewModel.addTrackToListenTogetherQueue(track) },
+                onRemoveTrackFromQueue = { qId -> viewModel.removeTrackFromListenTogetherQueue(qId) },
+                onPlayFromQueue = { qId -> viewModel.playFromListenTogetherQueue(qId) },
+                onPlayNextInQueue = { viewModel.playNextInListenTogetherQueue() },
                 onApproveSuggestion = { viewModel.approveListenTogetherSuggestion(it) },
                 onRejectSuggestion = { viewModel.rejectListenTogetherSuggestion(it) },
                 onDismiss = { isListenTogetherDialogOpen = false }

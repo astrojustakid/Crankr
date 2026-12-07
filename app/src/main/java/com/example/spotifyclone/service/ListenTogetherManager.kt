@@ -2,6 +2,7 @@ package com.example.spotifyclone.service
 
 import android.content.Context
 import android.util.Log
+import com.example.spotifyclone.data.model.JamQueueItem
 import com.example.spotifyclone.data.model.ListenTogetherRoomState
 import com.example.spotifyclone.data.model.ListenTogetherSignal
 import com.example.spotifyclone.data.model.ListenTogetherSignalType
@@ -33,17 +34,16 @@ import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
+import org.json.JSONArray
 import org.json.JSONObject
 import java.security.SecureRandom
 import java.util.UUID
 import java.util.concurrent.TimeUnit
 
 /**
- * ListenTogetherManager:
- * Mengelola sesi sinkronisasi musik bersama (Host & Guest) secara real-time
+ * ListenTogetherManager (Crankr Jam 2.0):
+ * Mengelola sesi sinkronisasi musik bersama (Host & Guest) + Shared Queue ala Spotify Jam
  * menggunakan pub/sub relay ntfy.sh (WebSocket subscribe + HTTPS POST publish).
- * Memancarkan sinyal pemutaran dari Host dan menyelaraskan posisi putar
- * ExoPlayer di sisi Guest dengan kompensasi latensi jaringan (Drift Compensation).
  */
 class ListenTogetherManager(private val context: Context) {
 
@@ -57,7 +57,7 @@ class ListenTogetherManager(private val context: Context) {
     }
 
     private val scope = CoroutineScope(Dispatchers.IO + Job())
-    private val myClientId: String = UUID.randomUUID().toString().replace("-", "").take(10)
+    val myClientId: String = UUID.randomUUID().toString().replace("-", "").take(10)
 
     private val _roomState = MutableStateFlow(ListenTogetherRoomState())
     val roomState: StateFlow<ListenTogetherRoomState> = _roomState.asStateFlow()
@@ -74,6 +74,12 @@ class ListenTogetherManager(private val context: Context) {
     private val _pendingSuggestions = MutableStateFlow<List<Pair<Track, String>>>(emptyList())
     val pendingSuggestions: StateFlow<List<Pair<Track, String>>> = _pendingSuggestions.asStateFlow()
 
+    private val _sharedQueue = MutableStateFlow<List<JamQueueItem>>(emptyList())
+    val sharedQueue: StateFlow<List<JamQueueItem>> = _sharedQueue.asStateFlow()
+
+    private val _participants = MutableStateFlow<List<String>>(emptyList())
+    val participants: StateFlow<List<String>> = _participants.asStateFlow()
+
     // Callbacks pemutaran untuk diselaraskan dengan ExoPlayer
     var onRemotePlay: ((trackId: String, positionMs: Long, serverTimestamp: Long) -> Unit)? = null
     var onRemotePause: ((positionMs: Long) -> Unit)? = null
@@ -89,7 +95,7 @@ class ListenTogetherManager(private val context: Context) {
 
     private var myUserName: String = "User"
     private var hostCurrentTrack: Track? = null
-    private val connectedGuestIds = mutableSetOf<String>()
+    private val connectedGuests = linkedMapOf<String, String>() // clientId -> guestName
 
     private fun getOrCreateOkHttpClient(): OkHttpClient {
         if (okHttpClient == null) {
@@ -123,12 +129,35 @@ class ListenTogetherManager(private val context: Context) {
         return "$TOPIC_PREFIX$sanitized"
     }
 
-    /**
-     * Menghindari pengiriman URL googlevideo.com yang terkunci ke IP Host agar Guest
-     * selalu me-resolve stream audio segar untuk IP perangkatnya sendiri.
-     */
     private fun broadcastSafeStreamUrl(url: String): String {
         return if (url.contains("googlevideo.com", ignoreCase = true)) "" else url
+    }
+
+    private fun buildParticipantsList(): List<String> {
+        val list = mutableListOf("$myUserName (Host)")
+        list.addAll(connectedGuests.values)
+        return list
+    }
+
+    private fun participantsToJson(list: List<String>): String {
+        val arr = JSONArray()
+        list.forEach { arr.put(it) }
+        return arr.toString()
+    }
+
+    private fun participantsFromJson(jsonStr: String?): List<String> {
+        if (jsonStr.isNullOrBlank()) return emptyList()
+        return try {
+            val arr = JSONArray(jsonStr)
+            buildList {
+                for (i in 0 until arr.length()) {
+                    val name = arr.optString(i, "")
+                    if (name.isNotBlank()) add(name)
+                }
+            }
+        } catch (_: Exception) {
+            emptyList()
+        }
     }
 
     /**
@@ -139,7 +168,9 @@ class ListenTogetherManager(private val context: Context) {
         val roomId = generateRoomCode()
         myUserName = hostName.trim().ifBlank { "Host" }
         hostCurrentTrack = initialTrack
-        connectedGuestIds.clear()
+        connectedGuests.clear()
+        _sharedQueue.value = emptyList()
+        _participants.value = listOf("$myUserName (Host)")
 
         _roomState.value = ListenTogetherRoomState(
             roomId = roomId,
@@ -169,7 +200,9 @@ class ListenTogetherManager(private val context: Context) {
         val cleanRoomId = roomId.trim().uppercase()
         myUserName = guestName.trim().ifBlank { "Guest" }
         hostCurrentTrack = null
-        connectedGuestIds.clear()
+        connectedGuests.clear()
+        _sharedQueue.value = emptyList()
+        _participants.value = listOf(myUserName)
 
         _roomState.value = ListenTogetherRoomState(
             roomId = cleanRoomId,
@@ -213,13 +246,112 @@ class ListenTogetherManager(private val context: Context) {
         }
 
         hostCurrentTrack = null
-        connectedGuestIds.clear()
+        connectedGuests.clear()
+        _sharedQueue.value = emptyList()
+        _participants.value = emptyList()
         _roomState.value = ListenTogetherRoomState()
         _pendingSuggestions.value = emptyList()
     }
 
     fun setAutoApproveSuggestions(enable: Boolean) {
         _roomState.update { it.copy(autoApproveSuggestions = enable) }
+    }
+
+    // =========================================================================
+    // SHARED QUEUE ACTIONS (HOST & GUEST)
+    // =========================================================================
+
+    fun addTrackToQueue(track: Track) {
+        val current = _roomState.value
+        if (current.role == RoomRole.NONE || current.roomId.isBlank()) return
+
+        val queueItemId = UUID.randomUUID().toString().replace("-", "").take(10)
+        val item = JamQueueItem(
+            queueItemId = queueItemId,
+            track = track,
+            addedBy = myUserName,
+            addedByClientId = myClientId,
+            addedAt = System.currentTimeMillis()
+        )
+
+        _sharedQueue.update { list ->
+            if (list.any { it.queueItemId == queueItemId }) list else list + item
+        }
+
+        sendSignal(
+            ListenTogetherSignal(
+                type = ListenTogetherSignalType.QUEUE_ADD,
+                roomId = current.roomId,
+                senderName = myUserName,
+                senderRole = current.role,
+                senderId = myClientId,
+                queueItemId = queueItemId,
+                trackId = track.id,
+                trackTitle = track.title,
+                trackArtist = track.artist,
+                trackCover = track.coverUrl,
+                trackDurationSec = track.durationSeconds,
+                youtubeVideoId = track.youtubeVideoId,
+                streamUrl = broadcastSafeStreamUrl(track.streamUrl),
+                timestamp = item.addedAt
+            )
+        )
+    }
+
+    fun removeTrackFromQueue(queueItemId: String) {
+        val current = _roomState.value
+        if (current.role == RoomRole.NONE || current.roomId.isBlank()) return
+
+        val target = _sharedQueue.value.find { it.queueItemId == queueItemId } ?: return
+        if (current.role == RoomRole.GUEST && target.addedByClientId != myClientId) return
+
+        _sharedQueue.update { list -> list.filterNot { it.queueItemId == queueItemId } }
+
+        sendSignal(
+            ListenTogetherSignal(
+                type = ListenTogetherSignalType.QUEUE_REMOVE,
+                roomId = current.roomId,
+                senderName = myUserName,
+                senderRole = current.role,
+                senderId = myClientId,
+                queueItemId = queueItemId,
+                timestamp = System.currentTimeMillis()
+            )
+        )
+    }
+
+    fun playFromQueue(queueItemId: String): Boolean {
+        val current = _roomState.value
+        if (current.role != RoomRole.HOST) return false
+
+        val item = _sharedQueue.value.find { it.queueItemId == queueItemId } ?: return false
+        _sharedQueue.update { list -> list.filterNot { it.queueItemId == queueItemId } }
+
+        sendSignal(
+            ListenTogetherSignal(
+                type = ListenTogetherSignalType.QUEUE_REMOVE,
+                roomId = current.roomId,
+                senderName = myUserName,
+                senderRole = RoomRole.HOST,
+                senderId = myClientId,
+                queueItemId = queueItemId,
+                timestamp = System.currentTimeMillis()
+            )
+        )
+
+        onRemoteTrackChange?.invoke(item.track, 0L)
+        emitTrackChange(item.track, 0L)
+        return true
+    }
+
+    /**
+     * Mengambil lagu teratas dari Shared Queue dan memutarnya di Host + seluruh Guest.
+     * Mengembalikan true jika ada lagu yang diputar, false jika antrean kosong.
+     */
+    fun playNextInQueue(): Boolean {
+        if (_roomState.value.role != RoomRole.HOST) return false
+        val nextItem = _sharedQueue.value.firstOrNull() ?: return false
+        return playFromQueue(nextItem.queueItemId)
     }
 
     // =========================================================================
@@ -348,33 +480,12 @@ class ListenTogetherManager(private val context: Context) {
     // =========================================================================
 
     fun suggestTrack(track: Track) {
-        val current = _roomState.value
-        if (current.role != RoomRole.GUEST) return
-
-        sendSignal(
-            ListenTogetherSignal(
-                type = ListenTogetherSignalType.SUGGEST_TRACK,
-                roomId = current.roomId,
-                senderName = myUserName,
-                senderRole = RoomRole.GUEST,
-                senderId = myClientId,
-                trackId = track.id,
-                trackTitle = track.title,
-                trackArtist = track.artist,
-                trackCover = track.coverUrl,
-                trackDurationSec = track.durationSeconds,
-                youtubeVideoId = track.youtubeVideoId,
-                streamUrl = broadcastSafeStreamUrl(track.streamUrl),
-                timestamp = System.currentTimeMillis()
-            )
-        )
+        addTrackToQueue(track)
     }
 
     fun approveSuggestion(track: Track) {
         _pendingSuggestions.update { list -> list.filter { it.first.id != track.id } }
-        // Putar di perangkat Host sekaligus siarkan ke seluruh Guest
-        onRemoteTrackChange?.invoke(track, 0L)
-        emitTrackChange(track, 0L)
+        addTrackToQueue(track)
     }
 
     fun rejectSuggestion(trackId: String) {
@@ -400,7 +511,6 @@ class ListenTogetherManager(private val context: Context) {
                         webSocketSession = this
                         _roomState.update { it.copy(isConnected = true) }
 
-                        // Beri jeda singkat agar subscription aktif sebelum kirim JOIN_ROOM
                         delay(250)
                         sendSignal(
                             ListenTogetherSignal(
@@ -446,6 +556,7 @@ class ListenTogetherManager(private val context: Context) {
                 delay(PING_INTERVAL_MS)
                 val state = _roomState.value
                 if (state.role == RoomRole.HOST && state.isConnected) {
+                    val memberList = buildParticipantsList()
                     sendSignal(
                         ListenTogetherSignal(
                             type = ListenTogetherSignalType.HEARTBEAT_PING,
@@ -453,7 +564,8 @@ class ListenTogetherManager(private val context: Context) {
                             senderName = myUserName,
                             senderRole = state.role,
                             senderId = myClientId,
-                            memberCount = state.memberCount
+                            memberCount = memberList.size,
+                            participantsJson = participantsToJson(memberList)
                         )
                     )
                 }
@@ -488,9 +600,6 @@ class ListenTogetherManager(private val context: Context) {
         }
     }
 
-    /**
-     * Mem-parsing frame JSON envelope dari ntfy.sh lalu mengekstrak payload ListenTogetherSignal.
-     */
     private fun handleNtfyEnvelope(rawFrame: String) {
         try {
             val envelope = JSONObject(rawFrame)
@@ -516,12 +625,14 @@ class ListenTogetherManager(private val context: Context) {
             ListenTogetherSignalType.JOIN_ROOM -> {
                 if (_roomState.value.role == RoomRole.HOST && signal.senderRole == RoomRole.GUEST) {
                     if (signal.senderId.isNotBlank()) {
-                        connectedGuestIds.add(signal.senderId)
+                        connectedGuests[signal.senderId] = signal.senderName
                     }
-                    val updatedCount = 1 + connectedGuestIds.size.coerceAtLeast(1)
+                    val memberList = buildParticipantsList()
+                    _participants.value = memberList
+                    val updatedCount = memberList.size
                     _roomState.update { it.copy(memberCount = updatedCount) }
 
-                    // Kirim kondisi pemutaran Host saat ini (lengkap dengan youtubeVideoId) ke Guest
+                    // Kirim kondisi pemutaran + antrean bersama + daftar peserta ke Guest baru
                     val current = _roomState.value
                     val track = hostCurrentTrack
                     sendSignal(
@@ -541,6 +652,8 @@ class ListenTogetherManager(private val context: Context) {
                             isPlaying = current.isPlaying,
                             positionMs = current.positionMs,
                             memberCount = updatedCount,
+                            queueJson = JamQueueItem.listToJson(_sharedQueue.value),
+                            participantsJson = participantsToJson(memberList),
                             timestamp = System.currentTimeMillis()
                         )
                     )
@@ -550,10 +663,67 @@ class ListenTogetherManager(private val context: Context) {
             ListenTogetherSignalType.LEAVE_ROOM -> {
                 if (_roomState.value.role == RoomRole.HOST) {
                     if (signal.senderId.isNotBlank()) {
-                        connectedGuestIds.remove(signal.senderId)
+                        connectedGuests.remove(signal.senderId)
                     }
-                    val updatedCount = 1 + connectedGuestIds.size
-                    _roomState.update { it.copy(memberCount = updatedCount) }
+                    val memberList = buildParticipantsList()
+                    _participants.value = memberList
+                    _roomState.update { it.copy(memberCount = memberList.size) }
+                }
+            }
+
+            ListenTogetherSignalType.QUEUE_ADD -> {
+                val qId = signal.queueItemId ?: "q_${signal.timestamp}"
+                val title = signal.trackTitle ?: return
+                val track = Track(
+                    id = signal.trackId ?: "jam_$qId",
+                    title = title,
+                    artist = signal.trackArtist ?: "Artis",
+                    album = "Crankr Jam",
+                    durationSeconds = if (signal.trackDurationSec > 0) signal.trackDurationSec else 210,
+                    streamUrl = signal.streamUrl ?: "",
+                    coverUrl = signal.trackCover ?: "",
+                    genre = "Rock",
+                    youtubeVideoId = signal.youtubeVideoId
+                )
+
+                // Jika Host mematikan izin auto-add dari Guest, masukkan ke daftar saran
+                if (_roomState.value.role == RoomRole.HOST &&
+                    signal.senderRole == RoomRole.GUEST &&
+                    !_roomState.value.autoApproveSuggestions
+                ) {
+                    _pendingSuggestions.update { it + Pair(track, signal.senderName) }
+                    onTrackSuggested?.invoke(track, signal.senderName)
+                    return
+                }
+
+                val item = JamQueueItem(
+                    queueItemId = qId,
+                    track = track,
+                    addedBy = signal.senderName,
+                    addedByClientId = signal.senderId,
+                    addedAt = signal.timestamp
+                )
+                _sharedQueue.update { list ->
+                    if (list.any { it.queueItemId == qId }) list else list + item
+                }
+                if (_roomState.value.role == RoomRole.HOST && signal.senderRole == RoomRole.GUEST) {
+                    onTrackSuggested?.invoke(track, signal.senderName)
+                }
+            }
+
+            ListenTogetherSignalType.QUEUE_REMOVE -> {
+                val qId = signal.queueItemId ?: return
+                _sharedQueue.update { list -> list.filterNot { it.queueItemId == qId } }
+            }
+
+            ListenTogetherSignalType.QUEUE_SYNC -> {
+                if (_roomState.value.role == RoomRole.GUEST) {
+                    val syncedQueue = JamQueueItem.listFromJson(signal.queueJson)
+                    _sharedQueue.value = syncedQueue
+                    val syncedMembers = participantsFromJson(signal.participantsJson)
+                    if (syncedMembers.isNotEmpty()) {
+                        _participants.value = syncedMembers
+                    }
                 }
             }
 
@@ -605,7 +775,7 @@ class ListenTogetherManager(private val context: Context) {
                         id = signal.trackId ?: "lt_${System.currentTimeMillis()}",
                         title = signal.trackTitle ?: "Lagu Bersama",
                         artist = signal.trackArtist ?: "Artis",
-                        album = "Listen Together",
+                        album = "Crankr Jam",
                         durationSeconds = if (signal.trackDurationSec > 0) signal.trackDurationSec else 210,
                         streamUrl = signal.streamUrl ?: "",
                         coverUrl = signal.trackCover ?: "",
@@ -634,6 +804,14 @@ class ListenTogetherManager(private val context: Context) {
                     val latencyMs = (System.currentTimeMillis() - signal.timestamp).coerceIn(0L, 4000L)
                     val syncedPosition = if (signal.isPlaying) signal.positionMs + latencyMs else signal.positionMs
 
+                    val syncedQueue = JamQueueItem.listFromJson(signal.queueJson)
+                    _sharedQueue.value = syncedQueue
+
+                    val syncedMembers = participantsFromJson(signal.participantsJson)
+                    if (syncedMembers.isNotEmpty()) {
+                        _participants.value = syncedMembers
+                    }
+
                     _roomState.update {
                         it.copy(
                             hostName = signal.senderName,
@@ -653,7 +831,7 @@ class ListenTogetherManager(private val context: Context) {
                             id = signal.trackId,
                             title = signal.trackTitle ?: "Lagu Bersama",
                             artist = signal.trackArtist ?: "Artis",
-                            album = "Listen Together",
+                            album = "Crankr Jam",
                             durationSeconds = if (signal.trackDurationSec > 0) signal.trackDurationSec else 210,
                             streamUrl = signal.streamUrl ?: "",
                             coverUrl = signal.trackCover ?: "",
@@ -681,7 +859,7 @@ class ListenTogetherManager(private val context: Context) {
 
                     if (_roomState.value.autoApproveSuggestions) {
                         onTrackSuggested?.invoke(suggested, signal.senderName)
-                        approveSuggestion(suggested)
+                        addTrackToQueue(suggested)
                     } else {
                         _pendingSuggestions.update { it + Pair(suggested, signal.senderName) }
                         onTrackSuggested?.invoke(suggested, signal.senderName)
@@ -695,8 +873,14 @@ class ListenTogetherManager(private val context: Context) {
 
             ListenTogetherSignalType.ROOM_UPDATED,
             ListenTogetherSignalType.HEARTBEAT_PING -> {
-                if (_roomState.value.role == RoomRole.GUEST && signal.memberCount > 0) {
-                    _roomState.update { it.copy(memberCount = signal.memberCount) }
+                if (_roomState.value.role == RoomRole.GUEST) {
+                    val syncedMembers = participantsFromJson(signal.participantsJson)
+                    if (syncedMembers.isNotEmpty()) {
+                        _participants.value = syncedMembers
+                    }
+                    if (signal.memberCount > 0) {
+                        _roomState.update { it.copy(memberCount = signal.memberCount) }
+                    }
                 }
             }
 

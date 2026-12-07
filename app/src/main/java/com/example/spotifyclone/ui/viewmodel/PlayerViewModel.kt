@@ -243,6 +243,9 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
     val listenTogetherRoomState: StateFlow<ListenTogetherRoomState> = listenTogetherManager.roomState
     val listenTogetherAutoApproveSuggestions: StateFlow<Boolean> = listenTogetherManager.listenTogetherAutoApproveSuggestions
     val listenTogetherPendingSuggestions: StateFlow<List<Pair<Track, String>>> = listenTogetherManager.pendingSuggestions
+    val listenTogetherSharedQueue: StateFlow<List<com.example.spotifyclone.data.model.JamQueueItem>> = listenTogetherManager.sharedQueue
+    val listenTogetherParticipants: StateFlow<List<String>> = listenTogetherManager.participants
+    val listenTogetherClientId: String get() = listenTogetherManager.myClientId
 
     private var isSyncingFromRemote = false
 
@@ -1684,6 +1687,9 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
                                 exoPlayer.play()
                                 _isPlaying.value = true
                                 updateMediaNotification(isBuffering = false)
+                                return
+                            }
+                            if (isListenTogetherHost.value && listenTogetherManager.playNextInQueue()) {
                                 return
                             }
                             when (_repeatMode.value) {
@@ -5448,6 +5454,22 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
     fun suggestListenTogetherTrack(track: Track) {
         listenTogetherManager.suggestTrack(track)
         Toast.makeText(getApplication(), "Menyarankan \"${track.title}\" ke Host", Toast.LENGTH_SHORT).show()
+    }
+
+    fun addTrackToListenTogetherQueue(track: Track) {
+        listenTogetherManager.addTrackToQueue(track)
+    }
+
+    fun removeTrackFromListenTogetherQueue(queueItemId: String) {
+        listenTogetherManager.removeTrackFromQueue(queueItemId)
+    }
+
+    fun playFromListenTogetherQueue(queueItemId: String) {
+        listenTogetherManager.playFromQueue(queueItemId)
+    }
+
+    fun playNextInListenTogetherQueue() {
+        listenTogetherManager.playNextInQueue()
     }
 
     fun approveListenTogetherSuggestion(track: Track) {
