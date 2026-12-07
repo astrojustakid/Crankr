@@ -56,6 +56,7 @@ data class ListenTogetherSignal(
     val roomId: String,
     val senderName: String,
     val senderRole: RoomRole,
+    val senderId: String = "",
     val trackId: String? = null,
     val trackTitle: String? = null,
     val trackArtist: String? = null,
@@ -74,6 +75,7 @@ data class ListenTogetherSignal(
             put("roomId", roomId)
             put("senderName", senderName)
             put("senderRole", senderRole.name)
+            put("senderId", senderId)
             put("trackId", trackId ?: "")
             put("trackTitle", trackTitle ?: "")
             put("trackArtist", trackArtist ?: "")
@@ -102,6 +104,7 @@ data class ListenTogetherSignal(
                     roomId = obj.optString("roomId", ""),
                     senderName = obj.optString("senderName", "Guest"),
                     senderRole = role,
+                    senderId = obj.optString("senderId", ""),
                     trackId = obj.optString("trackId").takeIf { it.isNotBlank() },
                     trackTitle = obj.optString("trackTitle").takeIf { it.isNotBlank() },
                     trackArtist = obj.optString("trackArtist").takeIf { it.isNotBlank() },

@@ -625,14 +625,30 @@ private fun ActiveRoomContent(
             }
         } else {
             // Guest Action: Sarankan lagu ke host
+            val guestContext = LocalContext.current
             OutlinedButton(
-                onClick = onSuggestCurrentTrack,
+                onClick = {
+                    if (currentTrack != null) {
+                        onSuggestCurrentTrack()
+                        Toast.makeText(
+                            guestContext,
+                            "Saran lagu \"${currentTrack.title}\" dikirim ke Host!",
+                            Toast.LENGTH_SHORT
+                        ).show()
+                    } else {
+                        Toast.makeText(
+                            guestContext,
+                            "Pilih atau putar 1 lagu dulu di Crankr untuk disarankan ke Host.",
+                            Toast.LENGTH_SHORT
+                        ).show()
+                    }
+                },
                 shape = RoundedCornerShape(2.dp),
                 border = androidx.compose.foundation.BorderStroke(1.dp, CrimsonRed),
                 colors = ButtonDefaults.outlinedButtonColors(contentColor = CrimsonRed),
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(40.dp)
+                    .height(42.dp)
             ) {
                 Icon(
                     imageVector = Icons.Default.Send,
@@ -641,10 +657,12 @@ private fun ActiveRoomContent(
                 )
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(
-                    text = "SARANKAN LAGU KE HOST",
+                    text = if (currentTrack != null) "SARANKAN: ${currentTrack.title.uppercase()}" else "SARANKAN LAGU KE HOST",
                     fontFamily = CrankrDisplayFont,
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.Bold
+                    fontSize = 11.5.sp,
+                    fontWeight = FontWeight.Bold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
                 )
             }
         }

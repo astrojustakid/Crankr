@@ -1,7 +1,7 @@
 ﻿{
-    "versionCode":  101,
-    "versionName":  "2.0",
+    "versionCode":  102,
+    "versionName":  "2.1",
     "downloadUrl":  "https://github.com/astrojustakid/Crankr/releases/latest/download/crankr.apk",
-    "changelog":  "[FITUR BARU]\n- Optimasi R8 \u0026 Resource Shrinking (ukuran APK menyusut 66% dari 19.9 MB ke 6.67 MB)\r\n- Hardening keamanan OTA Auto-Update (HTTPS-only, allowlist domain GitHub, verifikasi tanda tangan APK)\r\n- Penonaktifan cleartext HTTP global \u0026 backup otomatis untuk keamanan data lokal\n\n[PERBAIKAN BUG]\n- Perbaikan crash saat membagikan kartu Crankr Recap ke Instagram Story (file_paths.xml)\r\n- Validasi host ketat pada deep-link Spotify/YouTube di MainActivity\r\n- Penghapusan log debug produksi \u0026 perbaikan deprecation Locale di RecapViewModel\n\n[CATATAN]\n- Keystore rilis dan kredensial signing telah diamankan dari pelacakan Git publik",
+    "changelog":  "[FITUR BARU]\n- Upgrade relay Dengar Bersama (Listen Together) ke WebSocket real-time ntfy.sh dengan auto-reconnect\r\n- Sinkronisasi lagu penuh antar perangkat termasuk metadata YouTube dan filter stream aman lintas jaringan\n\n[PERBAIKAN BUG]\n- Perbaikan bug User 2 tidak menerima lagu/suara saat Host memutar musik\r\n- Perbaikan tombol Sarankan Lagu ke Host dengan tampilan judul lagu aktif, Toast konfirmasi, dan pemutaran otomatis di Host\r\n- Filter senderId anti-echo untuk akurasi jumlah pendengar",
     "mandatory":  false
 }
