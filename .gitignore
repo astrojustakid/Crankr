@@ -9,3 +9,6 @@ local.properties
 .externalNativeBuild
 .cxx
 *.tmp
+*.jks
+*.keystore
+keystore.properties

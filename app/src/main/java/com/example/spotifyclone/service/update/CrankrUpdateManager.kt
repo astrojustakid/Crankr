@@ -2,6 +2,7 @@ package com.example.spotifyclone.service.update
 
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
 import android.provider.Settings
@@ -20,6 +21,7 @@ import java.io.FileOutputStream
 import java.io.InputStream
 import java.net.HttpURLConnection
 import java.net.URL
+import java.security.MessageDigest
 
 /**
  * Model metadata pembaruan aplikasi Crankr.
@@ -259,7 +261,10 @@ class CrankrUpdateManager private constructor(private val appContext: Context) {
                 // Jika file APK versi ini sudah selesai diunduh sebelumnya dan utuh & valid, langsung siap instal
                 if (targetApk.exists() && targetApk.length() > 5_000_000L) {
                     val existingPkg = appContext.packageManager.getPackageArchiveInfo(targetApk.absolutePath, 0)
-                    if (existingPkg != null && existingPkg.packageName == appContext.packageName) {
+                    if (existingPkg != null &&
+                        existingPkg.packageName == appContext.packageName &&
+                        hasMatchingSigningCertificate(appContext, targetApk)
+                    ) {
                         _updateState.value = UpdateState.ReadyToInstall(targetApk, info)
                         return@launch
                     } else {
@@ -273,6 +278,9 @@ class CrankrUpdateManager private constructor(private val appContext: Context) {
 
                 while (redirectCount < maxRedirects) {
                     val u = URL(currentUrl)
+                    if (!isTrustedDownloadUrl(u)) {
+                        throw java.io.IOException("URL unduhan ditolak karena tidak berasal dari server HTTPS GitHub resmi.")
+                    }
                     val conn = (u.openConnection() as HttpURLConnection).apply {
                         connectTimeout = 15000
                         readTimeout = 30000
@@ -288,11 +296,15 @@ class CrankrUpdateManager private constructor(private val appContext: Context) {
                         if (location.isNullOrBlank()) {
                             throw java.io.IOException("Redirect received without Location header")
                         }
-                        currentUrl = if (location.startsWith("http://") || location.startsWith("https://")) {
-                            location
+                        val nextUrl = if (location.startsWith("https://", ignoreCase = true) || location.startsWith("http://", ignoreCase = true)) {
+                            URL(location)
                         } else {
-                            URL(u, location).toString()
+                            URL(u, location)
                         }
+                        if (!isTrustedDownloadUrl(nextUrl)) {
+                            throw java.io.IOException("Redirect unduhan diblokir karena mengarah ke domain tidak tepercaya.")
+                        }
+                        currentUrl = nextUrl.toString()
                         redirectCount++
                     } else if (code == 200) {
                         finalConn = conn
@@ -370,6 +382,11 @@ class CrankrUpdateManager private constructor(private val appContext: Context) {
                     throw java.io.IOException("Versi APK yang diunduh (v${packageInfo.versionName ?: apkVersionCode}) tidak lebih baru dari aplikasi yang terpasang.")
                 }
 
+                if (!hasMatchingSigningCertificate(appContext, tempApk)) {
+                    tempApk.delete()
+                    throw java.io.IOException("Tanda tangan digital APK tidak cocok dengan aplikasi Crankr resmi.")
+                }
+
                 // Ganti nama dari file tmp ke apk target
                 if (targetApk.exists()) targetApk.delete()
                 if (!tempApk.renameTo(targetApk)) {
@@ -399,11 +416,14 @@ class CrankrUpdateManager private constructor(private val appContext: Context) {
                 return
             }
 
-            // Validasi ulang integritas berkas sebelum memanggil PackageInstaller sistem
+            // Validasi ulang integritas & tanda tangan digital sebelum memanggil PackageInstaller sistem
             val packageInfo = context.packageManager.getPackageArchiveInfo(apkFile.absolutePath, 0)
-            if (packageInfo == null) {
+            if (packageInfo == null ||
+                packageInfo.packageName != context.packageName ||
+                !hasMatchingSigningCertificate(context, apkFile)
+            ) {
                 apkFile.delete()
-                _updateState.value = UpdateState.Error("File APK rusak. Silakan unduh ulang.")
+                _updateState.value = UpdateState.Error("File APK rusak atau tanda tangan tidak valid. Silakan unduh ulang.")
                 return
             }
 
@@ -453,5 +473,73 @@ class CrankrUpdateManager private constructor(private val appContext: Context) {
     fun dismissUpdate() {
         downloadJob?.cancel()
         _updateState.value = UpdateState.Idle
+    }
+
+    /**
+     * Memastikan URL unduhan dan seluruh redirect menggunakan HTTPS pada domain GitHub resmi.
+     */
+    private fun isTrustedDownloadUrl(url: URL): Boolean {
+        if (!url.protocol.equals("https", ignoreCase = true)) return false
+        val host = url.host?.lowercase() ?: return false
+        return host == "github.com" ||
+            host.endsWith(".github.com") ||
+            host == "githubusercontent.com" ||
+            host.endsWith(".githubusercontent.com")
+    }
+
+    /**
+     * Memverifikasi bahwa APK yang diunduh ditandatangani dengan sertifikat rilis yang sama
+     * dengan aplikasi Crankr yang sedang terpasang.
+     */
+    private fun hasMatchingSigningCertificate(context: Context, apkFile: File): Boolean {
+        return try {
+            val pm = context.packageManager
+            val installedDigests: Set<String>
+            val archiveDigests: Set<String>
+
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                val installedInfo = pm.getPackageInfo(
+                    context.packageName,
+                    PackageManager.GET_SIGNING_CERTIFICATES
+                )
+                val archiveInfo = pm.getPackageArchiveInfo(
+                    apkFile.absolutePath,
+                    PackageManager.GET_SIGNING_CERTIFICATES
+                ) ?: return false
+
+                val installedSigners = installedInfo.signingInfo?.let { info ->
+                    if (info.hasMultipleSigners()) info.apkContentsSigners else info.signingCertificateHistory
+                } ?: return false
+                val archiveSigners = archiveInfo.signingInfo?.let { info ->
+                    if (info.hasMultipleSigners()) info.apkContentsSigners else info.signingCertificateHistory
+                } ?: return false
+
+                installedDigests = installedSigners.map { sha256Hex(it.toByteArray()) }.toSet()
+                archiveDigests = archiveSigners.map { sha256Hex(it.toByteArray()) }.toSet()
+            } else {
+                @Suppress("DEPRECATION")
+                val installedInfo = pm.getPackageInfo(context.packageName, PackageManager.GET_SIGNATURES)
+                @Suppress("DEPRECATION")
+                val archiveInfo = pm.getPackageArchiveInfo(apkFile.absolutePath, PackageManager.GET_SIGNATURES)
+                    ?: return false
+
+                @Suppress("DEPRECATION")
+                val installedSigners = installedInfo.signatures ?: return false
+                @Suppress("DEPRECATION")
+                val archiveSigners = archiveInfo.signatures ?: return false
+
+                installedDigests = installedSigners.map { sha256Hex(it.toByteArray()) }.toSet()
+                archiveDigests = archiveSigners.map { sha256Hex(it.toByteArray()) }.toSet()
+            }
+
+            installedDigests.isNotEmpty() && installedDigests == archiveDigests
+        } catch (_: Exception) {
+            false
+        }
+    }
+
+    private fun sha256Hex(bytes: ByteArray): String {
+        val digest = MessageDigest.getInstance("SHA-256").digest(bytes)
+        return digest.joinToString("") { "%02x".format(it) }
     }
 }

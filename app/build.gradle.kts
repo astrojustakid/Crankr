@@ -44,6 +44,12 @@ if (isAssemble) {
     versionProps.store(FileOutputStream(versionPropsFile), "Auto-incremented build version")
 }
 
+val keystorePropsFile = rootProject.file("keystore.properties")
+val keystoreProps = Properties()
+if (keystorePropsFile.exists()) {
+    FileInputStream(keystorePropsFile).use { keystoreProps.load(it) }
+}
+
 android {
     namespace = "com.example.spotifyclone"
     compileSdk = 36
@@ -57,10 +63,19 @@ android {
 
     signingConfigs {
         create("release") {
-            storeFile = file("crankr-release.jks")
-            storePassword = "crankr2026release"
-            keyAlias = "crankr_release_key"
-            keyPassword = "crankr2026release"
+            val storePath = keystoreProps.getProperty("storeFile")
+                ?: System.getenv("CRANKR_STORE_FILE")
+                ?: "crankr-release.jks"
+            storeFile = file(storePath)
+            storePassword = keystoreProps.getProperty("storePassword")
+                ?: System.getenv("CRANKR_STORE_PASSWORD")
+                ?: ""
+            keyAlias = keystoreProps.getProperty("keyAlias")
+                ?: System.getenv("CRANKR_KEY_ALIAS")
+                ?: "crankr_release_key"
+            keyPassword = keystoreProps.getProperty("keyPassword")
+                ?: System.getenv("CRANKR_KEY_PASSWORD")
+                ?: ""
         }
     }
 

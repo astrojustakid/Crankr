@@ -1,6 +1,7 @@
 package com.example.spotifyclone
 
 import android.content.Intent
+import android.net.Uri
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -105,16 +106,37 @@ class MainActivity : ComponentActivity() {
 
     private fun handleIntent(intent: Intent?) {
         val uri = intent?.data
-        if (uri != null) {
-            val urlStr = uri.toString()
-            if (urlStr.contains("spotify.com") || urlStr.contains("youtube.com") || urlStr.contains("youtu.be")) {
-                playerViewModel.importPlaylistFromUrl(urlStr)
-            }
+        if (uri != null && isTrustedMediaUri(uri)) {
+            playerViewModel.importPlaylistFromUrl(uri.toString())
         }
         val extraText = intent?.getStringExtra(Intent.EXTRA_TEXT)
-        if (!extraText.isNullOrBlank() && (extraText.contains("spotify.com") || extraText.contains("youtube.com") || extraText.contains("youtu.be"))) {
-            playerViewModel.importPlaylistFromUrl(extraText)
+        if (!extraText.isNullOrBlank()) {
+            val extractedUrl = extractTrustedMediaUrl(extraText)
+            if (extractedUrl != null) {
+                playerViewModel.importPlaylistFromUrl(extractedUrl)
+            }
         }
+    }
+
+    private fun isTrustedMediaUri(uri: Uri): Boolean {
+        if (!uri.scheme.equals("https", ignoreCase = true)) return false
+        val host = uri.host?.lowercase() ?: return false
+        return host == "spotify.com" ||
+            host.endsWith(".spotify.com") ||
+            host == "youtube.com" ||
+            host.endsWith(".youtube.com") ||
+            host == "youtu.be"
+    }
+
+    private fun extractTrustedMediaUrl(text: String): String? {
+        val candidates = Regex("""https://[^\s]+""", RegexOption.IGNORE_CASE)
+            .findAll(text)
+            .map { it.value.trimEnd('.', ',', ')', ']', '"', '\'') }
+        for (candidate in candidates) {
+            val parsed = runCatching { Uri.parse(candidate) }.getOrNull() ?: continue
+            if (isTrustedMediaUri(parsed)) return candidate
+        }
+        return null
     }
 
     override fun onDestroy() {

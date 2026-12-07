@@ -101,7 +101,7 @@ class RecapViewModel(application: Application) : AndroidViewModel(application) {
             )
         }
 
-        val localeId = Locale("id", "ID")
+        val localeId = Locale.forLanguageTag("id-ID")
         val earliest = history.minByOrNull { it.timestamp }
         val dateLabel = if (earliest != null && earliest.timestamp > 0L) {
             SimpleDateFormat("dd MMM • HH:mm", localeId).format(Date(earliest.timestamp)).uppercase(localeId)
