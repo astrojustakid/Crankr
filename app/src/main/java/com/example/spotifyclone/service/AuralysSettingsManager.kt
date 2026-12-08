@@ -21,7 +21,7 @@ enum class AudioQuality(val key: String, val displayName: String, val bitrateLab
     MAXIMUM("maximum", "Maksimal", "Opus 256 kbps", 256_000);
 
     companion object {
-        fun fromKey(key: String?): AudioQuality = values().firstOrNull { it.key == key } ?: STANDARD
+        fun fromKey(key: String?): AudioQuality = values().firstOrNull { it.key == key } ?: MAXIMUM
     }
 }
 
@@ -46,8 +46,16 @@ class AuralysSettingsManager(private val context: Context) {
     val isVolumeNormalizationEnabled: StateFlow<Boolean> = _isVolumeNormalizationEnabled.asStateFlow()
 
     private val _audioQuality =
-        MutableStateFlow(AudioQuality.fromKey(prefs.getString(KEY_AUDIO_QUALITY, AudioQuality.STANDARD.key)))
+        MutableStateFlow(AudioQuality.fromKey(prefs.getString(KEY_AUDIO_QUALITY, AudioQuality.MAXIMUM.key)))
     val audioQuality: StateFlow<AudioQuality> = _audioQuality.asStateFlow()
+
+    private val _userNickname =
+        MutableStateFlow(prefs.getString(KEY_USER_NICKNAME, "") ?: "")
+    val userNickname: StateFlow<String> = _userNickname.asStateFlow()
+
+    private val _hasCompletedBackstagePass =
+        MutableStateFlow(prefs.getBoolean(KEY_BACKSTAGE_PASS_DONE, false))
+    val hasCompletedBackstagePass: StateFlow<Boolean> = _hasCompletedBackstagePass.asStateFlow()
 
     private val _preampGainDb =
         MutableStateFlow(prefs.getFloat(KEY_PREAMP_GAIN_DB, 0f))
@@ -103,6 +111,21 @@ class AuralysSettingsManager(private val context: Context) {
         _lastFmUsername.value = clean
     }
 
+    fun setUserNickname(nickname: String) {
+        val clean = nickname.trim().take(24)
+        prefs.edit()
+            .putString(KEY_USER_NICKNAME, clean)
+            .putBoolean(KEY_BACKSTAGE_PASS_DONE, true)
+            .apply()
+        _userNickname.value = clean
+        _hasCompletedBackstagePass.value = true
+    }
+
+    fun skipBackstagePass() {
+        prefs.edit().putBoolean(KEY_BACKSTAGE_PASS_DONE, true).apply()
+        _hasCompletedBackstagePass.value = true
+    }
+
     @OptIn(UnstableApi::class)
     fun clearStreamingCache(): Long {
         var freedBytes = 0L
@@ -151,6 +174,8 @@ class AuralysSettingsManager(private val context: Context) {
         private const val KEY_DISCORD_RPC = "discord_rpc"
         private const val KEY_LASTFM_SCROBBLE = "lastfm_scrobble"
         private const val KEY_LASTFM_USERNAME = "lastfm_username"
+        private const val KEY_USER_NICKNAME = "user_nickname"
+        private const val KEY_BACKSTAGE_PASS_DONE = "backstage_pass_done"
 
         @Volatile
         private var instance: AuralysSettingsManager? = null

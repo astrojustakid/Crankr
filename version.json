@@ -1,7 +1,7 @@
 ﻿{
-    "versionCode":  104,
-    "versionName":  "2.3",
+    "versionCode":  105,
+    "versionName":  "2.4",
     "downloadUrl":  "https://github.com/astrojustakid/Crankr/releases/latest/download/crankr.apk",
-    "changelog":  "[FITUR BARU]\n- Integrasi Firebase Analytics \u0026 Crashlytics (monitoring stabilitas aplikasi rilis secara privat)\r\n- Upload otomatis R8 mapping file untuk diagnosa crash yang akurat\n\n[CATATAN]\n- Konfigurasi Firebase lokal diamankan di .gitignore",
+    "changelog":  "[FITUR BARU]\n- Backstage Pass First-Launch Onboarding (isi nama panggilan lokal tanpa login untuk Home \u0026 Crankr Jam)\r\n- YouTube Music Sync opsional via WebView terenkripsi lokal Android Keystore AES-GCM (sinkron \u0026 putar Liked Songs serta Playlist YT Music)\r\n- Default kualitas streaming audio otomatis ke High Quality Opus (Maksimal)\n\n[CATATAN]\n- Nickname Backstage Pass dapat diubah kapan saja dari menu Pengaturan",
     "mandatory":  false
 }

@@ -1072,6 +1072,11 @@ fun MainSpotifyApp(
                     updateManager.checkForUpdates(isManualCheck = true)
                 },
                 onPreampChange = { viewModel.setPreampGain(it) },
+                onPlaySyncedTracks = { tracks ->
+                    tracks.firstOrNull()?.let { first ->
+                        viewModel.playTrack(first, tracks)
+                    }
+                },
                 onDismiss = { isSettingsDialogOpen = false }
             )
         }
@@ -1082,6 +1087,21 @@ fun MainSpotifyApp(
             updateManager = updateManager,
             onDismiss = { updateManager.dismissUpdate() }
         )
+
+        // Backstage Pass First-Launch Onboarding (Nickname Lokal Tanpa Login)
+        val auralysSettings = remember { com.example.spotifyclone.service.AuralysSettingsManager.getInstance(context) }
+        val hasCompletedBackstagePass by auralysSettings.hasCompletedBackstagePass.collectAsState()
+        AnimatedVisibility(
+            visible = !hasCompletedBackstagePass,
+            enter = fadeIn(animationSpec = tween(220)),
+            exit = fadeOut(animationSpec = tween(260)),
+            modifier = Modifier.fillMaxSize()
+        ) {
+            com.example.spotifyclone.ui.screens.BackstagePassScreen(
+                onConfirmNickname = { name -> auralysSettings.setUserNickname(name) },
+                onSkip = { auralysSettings.skipBackstagePass() }
+            )
+        }
 
         // About Developer Screen dengan transisi horizontal slide & fade halus
         AnimatedVisibility(

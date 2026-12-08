@@ -227,6 +227,14 @@ fun HomeScreen(
                 }
             }
 
+            val localCtx = LocalContext.current
+            val settingsMgr = remember { com.example.spotifyclone.service.AuralysSettingsManager.getInstance(localCtx) }
+            val ytAuthMgr = remember { com.example.spotifyclone.service.ytmusic.YouTubeMusicAuthManager.getInstance(localCtx) }
+            val savedNickname by settingsMgr.userNickname.collectAsState()
+            val ytAccountName by ytAuthMgr.accountName.collectAsState()
+            val headerDisplayName = savedNickname.ifBlank { ytAccountName.ifBlank { "Crankr Music" } }
+            val isPersonalizedName = headerDisplayName != "Crankr Music"
+
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -240,7 +248,12 @@ fun HomeScreen(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier
+                            .weight(1f)
+                            .clickable(onClick = onOpenSettings)
+                    ) {
                         Image(
                             painter = painterResource(id = R.drawable.crankrlogo),
                             contentDescription = "CRANKR Logo",
@@ -256,10 +269,13 @@ fun HomeScreen(
                                 color = TextWhite
                             )
                             Text(
-                                text = "Crankr Music",
+                                text = headerDisplayName,
                                 fontFamily = CrankrBodyFont,
-                                fontSize = 11.5.sp,
-                                color = TextSecondary
+                                fontSize = if (isPersonalizedName) 12.5.sp else 11.5.sp,
+                                fontWeight = if (isPersonalizedName) FontWeight.SemiBold else FontWeight.Normal,
+                                color = if (isPersonalizedName) Primary else TextSecondary,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
                             )
                         }
                     }

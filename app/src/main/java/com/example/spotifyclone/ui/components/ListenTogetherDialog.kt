@@ -68,9 +68,14 @@ fun ListenTogetherDialog(
     onDismiss: () -> Unit
 ) {
     val context = LocalContext.current
+    val settingsMgr = remember { com.example.spotifyclone.service.AuralysSettingsManager.getInstance(context) }
+    val ytAuthMgr = remember { com.example.spotifyclone.service.ytmusic.YouTubeMusicAuthManager.getInstance(context) }
+    val defaultPassName = remember {
+        settingsMgr.userNickname.value.ifBlank { ytAuthMgr.accountName.value }
+    }
     var activeTab by remember { mutableStateOf(0) } // 0: Host, 1: Guest
-    var hostNameInput by remember { mutableStateOf("Rebel Host") }
-    var guestNameInput by remember { mutableStateOf("Punk Listener") }
+    var hostNameInput by remember { mutableStateOf(defaultPassName.ifBlank { "Rebel Host" }) }
+    var guestNameInput by remember { mutableStateOf(defaultPassName.ifBlank { "Punk Listener" }) }
     var roomCodeInput by remember { mutableStateOf("") }
     var isAddSearchOpen by remember { mutableStateOf(false) }
 

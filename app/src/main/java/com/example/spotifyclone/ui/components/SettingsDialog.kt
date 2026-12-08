@@ -31,7 +31,10 @@ import com.example.spotifyclone.service.CrankrAppearanceManager
 import com.example.spotifyclone.service.LyricsAlignment
 import com.example.spotifyclone.service.LyricsTextScale
 import com.example.spotifyclone.service.PlayerBackgroundStyle
+import com.example.spotifyclone.service.ytmusic.YouTubeMusicAuthManager
+import com.example.spotifyclone.data.model.Track
 import com.example.spotifyclone.theme.*
+import kotlinx.coroutines.launch
 
 /**
  * SettingsDialog:
@@ -50,14 +53,28 @@ fun SettingsDialog(
     onOpenAboutDeveloper: () -> Unit = {},
     onCheckUpdate: () -> Unit = {},
     onPreampChange: ((Float) -> Unit)? = null,
+    onPlaySyncedTracks: ((List<Track>) -> Unit)? = null,
     onDismiss: () -> Unit
 ) {
     val context = LocalContext.current
+    val coroutineScope = rememberCoroutineScope()
     val settingsManager = remember { AuralysSettingsManager.getInstance(context) }
     val appearanceManager = remember { CrankrAppearanceManager.getInstance(context) }
+    val ytAuthManager = remember { YouTubeMusicAuthManager.getInstance(context) }
     val updateManager = remember { com.example.spotifyclone.service.update.CrankrUpdateManager.getInstance(context) }
     val currentVersionName = remember { updateManager.getCurrentVersionName() }
     val currentVersionCode = remember { updateManager.getCurrentVersionCode() }
+
+    val userNickname by settingsManager.userNickname.collectAsState()
+    var nicknameDraft by remember(userNickname) { mutableStateOf(userNickname) }
+
+    val isYtConnected by ytAuthManager.isConnected.collectAsState()
+    val ytAccountName by ytAuthManager.accountName.collectAsState()
+    val ytSyncedPlaylists by ytAuthManager.syncedPlaylists.collectAsState()
+    val ytSyncedLikedTracks by ytAuthManager.syncedLikedTracks.collectAsState()
+    val isYtSyncing by ytAuthManager.isSyncing.collectAsState()
+    val ytSyncStatus by ytAuthManager.syncStatusMessage.collectAsState()
+    var isYtLoginDialogOpen by remember { mutableStateOf(false) }
 
     val selectedThemePreset by appearanceManager.themePreset.collectAsState()
     val selectedPlayerBg by appearanceManager.playerBackgroundStyle.collectAsState()
@@ -132,6 +149,262 @@ fun SettingsDialog(
                         .verticalScroll(rememberScrollState()),
                     verticalArrangement = Arrangement.spacedBy(18.dp)
                 ) {
+                    // SEKSI PROFIL: Backstage Pass & YouTube Music Sync
+                    SettingsSection(title = "Backstage Pass & YouTube Music") {
+                        // Nickname Editor
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .background(CardBackground, RoundedCornerShape(12.dp))
+                                .border(0.8.dp, BorderSubtle, RoundedCornerShape(12.dp))
+                                .padding(12.dp)
+                        ) {
+                            Text(
+                                text = "NAMA PANGGILAN (HOME & JAM)",
+                                fontFamily = CrankrDisplayFont,
+                                fontSize = 10.5.sp,
+                                fontWeight = FontWeight.Bold,
+                                letterSpacing = 1.sp,
+                                color = TextMuted
+                            )
+                            Spacer(modifier = Modifier.height(6.dp))
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                OutlinedTextField(
+                                    value = nicknameDraft,
+                                    onValueChange = { if (it.length <= 24) nicknameDraft = it },
+                                    placeholder = {
+                                        Text(
+                                            "Crankr Music",
+                                            fontFamily = CrankrBodyFont,
+                                            fontSize = 12.5.sp,
+                                            color = TextMuted
+                                        )
+                                    },
+                                    singleLine = true,
+                                    shape = RoundedCornerShape(8.dp),
+                                    modifier = Modifier.weight(1f),
+                                    colors = OutlinedTextFieldDefaults.colors(
+                                        focusedBorderColor = accentColor,
+                                        unfocusedBorderColor = BorderSubtle,
+                                        focusedTextColor = TextWhite,
+                                        unfocusedTextColor = TextWhite,
+                                        focusedContainerColor = DarkCharcoal,
+                                        unfocusedContainerColor = DarkCharcoal
+                                    )
+                                )
+                                Button(
+                                    onClick = {
+                                        settingsManager.setUserNickname(nicknameDraft)
+                                        Toast.makeText(context, "Backstage Pass disimpan!", Toast.LENGTH_SHORT).show()
+                                    },
+                                    shape = RoundedCornerShape(8.dp),
+                                    colors = ButtonDefaults.buttonColors(containerColor = accentColor),
+                                    contentPadding = PaddingValues(horizontal = 14.dp, vertical = 12.dp)
+                                ) {
+                                    Text(
+                                        text = "SIMPAN",
+                                        fontFamily = CrankrDisplayFont,
+                                        fontSize = 11.5.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = TextWhite
+                                    )
+                                }
+                            }
+                        }
+
+                        Spacer(modifier = Modifier.height(8.dp))
+
+                        // YouTube Music Sync Card
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .background(CardBackground, RoundedCornerShape(12.dp))
+                                .border(
+                                    0.8.dp,
+                                    if (isYtConnected) Color(0x5500C853) else BorderSubtle,
+                                    RoundedCornerShape(12.dp)
+                                )
+                                .padding(12.dp)
+                        ) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(
+                                        text = "YOUTUBE MUSIC SYNC",
+                                        fontFamily = CrankrDisplayFont,
+                                        fontSize = 12.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        letterSpacing = 0.8.sp,
+                                        color = TextWhite
+                                    )
+                                    Text(
+                                        text = if (isYtConnected) {
+                                            val acct = ytAccountName.ifBlank { "Akun YouTube" }
+                                            "Terhubung: $acct"
+                                        } else {
+                                            "Sinkronkan Playlist & Liked Songs (lokal terenkripsi)"
+                                        },
+                                        fontFamily = CrankrBodyFont,
+                                        fontSize = 11.sp,
+                                        color = if (isYtConnected) Color(0xFF00C853) else TextSecondary
+                                    )
+                                }
+                            }
+
+                            if (!ytSyncStatus.isNullOrBlank()) {
+                                Spacer(modifier = Modifier.height(6.dp))
+                                Text(
+                                    text = ytSyncStatus!!,
+                                    fontFamily = CrankrBodyFont,
+                                    fontSize = 11.sp,
+                                    color = TextMuted
+                                )
+                            }
+
+                            Spacer(modifier = Modifier.height(10.dp))
+
+                            if (!isYtConnected) {
+                                Button(
+                                    onClick = { isYtLoginDialogOpen = true },
+                                    shape = RoundedCornerShape(8.dp),
+                                    colors = ButtonDefaults.buttonColors(containerColor = accentColor),
+                                    modifier = Modifier.fillMaxWidth().height(40.dp)
+                                ) {
+                                    Text(
+                                        text = "HUBUNGKAN YOUTUBE MUSIC",
+                                        fontFamily = CrankrDisplayFont,
+                                        fontSize = 12.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        letterSpacing = 0.8.sp,
+                                        color = TextWhite
+                                    )
+                                }
+                            } else {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                ) {
+                                    Button(
+                                        onClick = { ytAuthManager.syncAccountAndLibrary() },
+                                        enabled = !isYtSyncing,
+                                        shape = RoundedCornerShape(8.dp),
+                                        colors = ButtonDefaults.buttonColors(containerColor = accentColor),
+                                        modifier = Modifier.weight(1f).height(38.dp)
+                                    ) {
+                                        Text(
+                                            text = if (isYtSyncing) "MENYINKRONKAN..." else "SINKRONKAN",
+                                            fontFamily = CrankrDisplayFont,
+                                            fontSize = 11.sp,
+                                            fontWeight = FontWeight.Bold,
+                                            color = TextWhite
+                                        )
+                                    }
+                                    OutlinedButton(
+                                        onClick = {
+                                            ytAuthManager.logout()
+                                            Toast.makeText(context, "Koneksi YouTube Music diputus.", Toast.LENGTH_SHORT).show()
+                                        },
+                                        shape = RoundedCornerShape(8.dp),
+                                        border = BorderStroke(1.dp, CrimsonRed.copy(alpha = 0.6f)),
+                                        colors = ButtonDefaults.outlinedButtonColors(contentColor = CrimsonRed),
+                                        modifier = Modifier.height(38.dp)
+                                    ) {
+                                        Text(
+                                            text = "PUTUSKAN",
+                                            fontFamily = CrankrDisplayFont,
+                                            fontSize = 11.sp,
+                                            fontWeight = FontWeight.Bold
+                                        )
+                                    }
+                                }
+
+                                if (ytSyncedLikedTracks.isNotEmpty() && onPlaySyncedTracks != null) {
+                                    Spacer(modifier = Modifier.height(8.dp))
+                                    OutlinedButton(
+                                        onClick = {
+                                            onPlaySyncedTracks(ytSyncedLikedTracks)
+                                            Toast.makeText(
+                                                context,
+                                                "Memutar ${ytSyncedLikedTracks.size} Liked Songs YT Music",
+                                                Toast.LENGTH_SHORT
+                                            ).show()
+                                            onDismiss()
+                                        },
+                                        shape = RoundedCornerShape(8.dp),
+                                        border = BorderStroke(0.8.dp, BorderSubtle),
+                                        colors = ButtonDefaults.outlinedButtonColors(contentColor = TextWhite),
+                                        modifier = Modifier.fillMaxWidth().height(36.dp)
+                                    ) {
+                                        Text(
+                                            text = "PUTAR LIKED SONGS YT MUSIC (${ytSyncedLikedTracks.size})",
+                                            fontFamily = CrankrDisplayFont,
+                                            fontSize = 11.sp,
+                                            fontWeight = FontWeight.Bold
+                                        )
+                                    }
+                                }
+
+                                if (ytSyncedPlaylists.isNotEmpty() && onPlaySyncedTracks != null) {
+                                    Spacer(modifier = Modifier.height(8.dp))
+                                    ytSyncedPlaylists.take(4).forEach { pl ->
+                                        Row(
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .padding(vertical = 3.dp)
+                                                .background(DarkCharcoal, RoundedCornerShape(6.dp))
+                                                .clickable {
+                                                    coroutineScope.launch {
+                                                        Toast.makeText(context, "Memuat playlist ${pl.title}...", Toast.LENGTH_SHORT).show()
+                                                        val tracks = ytAuthManager.fetchPlaylistTracks(pl.playlistId)
+                                                        if (tracks.isNotEmpty()) {
+                                                            onPlaySyncedTracks(tracks)
+                                                            onDismiss()
+                                                        } else {
+                                                            Toast.makeText(context, "Playlist kosong atau gagal dimuat.", Toast.LENGTH_SHORT).show()
+                                                        }
+                                                    }
+                                                }
+                                                .padding(horizontal = 10.dp, vertical = 8.dp),
+                                            horizontalArrangement = Arrangement.SpaceBetween,
+                                            verticalAlignment = Alignment.CenterVertically
+                                        ) {
+                                            Column(modifier = Modifier.weight(1f)) {
+                                                Text(
+                                                    text = pl.title,
+                                                    fontFamily = CrankrBodyFont,
+                                                    fontSize = 12.sp,
+                                                    fontWeight = FontWeight.SemiBold,
+                                                    color = TextWhite,
+                                                    maxLines = 1
+                                                )
+                                                Text(
+                                                    text = pl.subtitle,
+                                                    fontFamily = CrankrBodyFont,
+                                                    fontSize = 10.sp,
+                                                    color = TextMuted,
+                                                    maxLines = 1
+                                                )
+                                            }
+                                            Text(
+                                                text = "PUTAR",
+                                                fontFamily = CrankrDisplayFont,
+                                                fontSize = 10.5.sp,
+                                                fontWeight = FontWeight.Bold,
+                                                color = accentColor
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+
                     // SEKSI 0: Tampilan & Tema
                     SettingsSection(title = "Tampilan & Tema") {
                         // Theme Preset Switcher (Live)
@@ -895,6 +1168,13 @@ fun SettingsDialog(
                 }
             }
         }
+    }
+
+    if (isYtLoginDialogOpen) {
+        YouTubeMusicLoginDialog(
+            onConnected = { isYtLoginDialogOpen = false },
+            onDismiss = { isYtLoginDialogOpen = false }
+        )
     }
 }
 
